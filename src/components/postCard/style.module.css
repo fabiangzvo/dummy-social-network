@@ -1,40 +1,65 @@
-.imageContainer {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
+.tile {
+  break-inside: avoid;
+  margin-block-end: 12px;
+  border-radius: 12px;
+  overflow: clip;
+  position: relative;
+  cursor: pointer;
+  inline-size: 100%;
+  background-color: var(--shadow);
 }
 
 .image {
-  width: 100%;
-  object-fit: contain;
+  inline-size: 100%;
+  block-size: auto;
+  display: block;
+  transition: transform 0.25s ease;
 }
 
-.description {
-  width: 100%;
-  padding: 1em;
+.tile:hover .image {
+  transform: scale(1.02);
 }
 
-#cardContainer {
-  margin: 2em;
-  width: 90%;
-  box-shadow: rgba(100, 100, 111, 0.4) 0px 7px 29px 0px;
-  z-index: 0;
+.overlay {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  padding: 28px 10px 10px;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.72), transparent);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: #f2f0ea;
 }
 
-.tagContainer {
-  width: 100%;
-  padding-left: 10px;
-  margin-top: .5em;
+.authorButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  min-inline-size: 0;
 }
 
-.tagItem {
-  margin: 0 0.5em 0.5em 0;
+.authorButton:hover .authorName {
+  text-decoration: underline;
 }
 
-#cardLgContainer {
-  margin: 1em;
-  width: 100%;
-  box-shadow: rgba(100, 100, 111, 0.3) 0px 7px 29px 0px;
-  z-index: 0;
+.authorName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.likes {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
 }

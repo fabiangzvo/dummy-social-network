@@ -1,15 +1,28 @@
-.postContainer {
-  width: 75%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  height: 100%;
+.wrapper {
+  inline-size: min(100%, 1200px);
+  padding-inline: clamp(0.75rem, 2vw, 1.5rem);
+  padding-block-start: 1rem;
 }
 
-.lgContainer {
-  width: 90%;
+.masonry {
+  column-count: 3;
+  column-gap: 12px;
+}
+
+.loader {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  height: 100%;
+  justify-content: center;
+  padding-block: 1.5rem;
+}
+
+@media (max-width: 1024px) {
+  .masonry {
+    column-count: 2;
+  }
+}
+
+@media (max-width: 640px) {
+  .masonry {
+    column-count: 1;
+  }
 }

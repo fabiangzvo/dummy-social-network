@@ -4,7 +4,6 @@ import { Post } from "@/types/Post";
 import PostCard from "@components/postCard";
 import Loader from "@components/loader";
 import NoResultsFound from "@components/noResultsFound";
-import { useMediaQuery } from "@hooks/useMediaQuery";
 
 import styles from "./style.module.css";
 
@@ -19,19 +18,24 @@ const ListOfPosts = forwardRef(function (
 ) {
   const { items, loading } = props;
 
-  const isLg = useMediaQuery("(max-width: 1024px)");
+  const isEmpty = items.length < 1 && !loading;
 
-  const posts = useMemo(() => {
-    if (items.length < 1 && !loading) return <NoResultsFound />;
-
-    return items.map((post) => <PostCard key={post.id} {...post} />);
-  }, [items, loading]);
+  const posts = useMemo(
+    () => items.map((post) => <PostCard key={post.id} {...post} />),
+    [items]
+  );
 
   return (
-    <div className={isLg ? styles.lgContainer : styles.postContainer}>
-      {posts}
-      <div ref={ref}>{loading && <Loader />}</div>
-    </div>
+    <section className={styles.wrapper} aria-label="Publicaciones">
+      {isEmpty ? (
+        <NoResultsFound />
+      ) : (
+        <div className={styles.masonry}>{posts}</div>
+      )}
+      <div ref={ref} className={styles.loader}>
+        {loading && <Loader />}
+      </div>
+    </section>
   );
 });
 
