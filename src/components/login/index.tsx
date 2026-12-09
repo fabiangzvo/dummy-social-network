@@ -1,28 +1,57 @@
 "use client";
 import { useCallback, useContext } from "react";
-import Image from "next/image";
+import { Poppins } from "next/font/google";
 import { useGoogleLogin, TokenResponse } from "@react-oauth/google";
-import { FcGoogle } from "react-icons/fc";
-import { Button, SimpleGrid, Box, useToast } from "@chakra-ui/react";
-import { useLogin } from "react-facebook";
-import { ImFacebook2 } from "react-icons/im";
-import { useFacebook } from "react-facebook";
+import { Button, useToast } from "@chakra-ui/react";
+import { useLogin, useFacebook } from "react-facebook";
+import type { IconType } from "react-icons";
+import {
+  TbBrandFacebook,
+  TbBrandGoogle,
+  TbCat,
+  TbDog,
+  TbMountain,
+  TbSnowflake,
+  TbTrees,
+} from "react-icons/tb";
 
 import { AuthContext } from "@context/AuthContext";
 import { UserInfoContext } from "@context/googleUserInfo";
 import { FacebookUser } from "@/types/FacebookUser";
-import Text from "@components/text";
-import { useMediaQuery } from "@hooks/useMediaQuery";
 import Heading from "@components/heading";
+import Text from "@components/text";
 import SwitchTheme from "@components/switchTheme";
 
 import styles from "./style.module.css";
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+});
+
+interface MosaicTile {
+  id: string;
+  span: number;
+  bg: string;
+  color?: string;
+  isStat?: boolean;
+  Icon?: IconType;
+}
+
+const MOSAIC_TILES: MosaicTile[] = [
+  { id: "dog", span: 3, bg: "#5B4636", color: "#E8D9C8", Icon: TbDog },
+  { id: "mountain", span: 2, bg: "#2F3B4C", color: "#C9D6E6", Icon: TbMountain },
+  { id: "cat", span: 2, bg: "#3B4A3F", color: "#CFE0D2", Icon: TbCat },
+  { id: "stat", span: 3, bg: "#FF5A4E", color: "#1A0503", isStat: true },
+  { id: "trees", span: 2, bg: "#4F5A44", color: "#DCE5CF", Icon: TbTrees },
+  { id: "snowflake", span: 2, bg: "#3E3A4F", color: "#D4D0E8", Icon: TbSnowflake },
+  { id: "accent", span: 1, bg: "#57423F" },
+];
 
 function Login() {
   const { refreshAuthContext, logout } = useContext(AuthContext);
   const { setUser } = useContext(UserInfoContext);
 
-  const isLg = useMediaQuery("(max-width: 1024px)");
   const { init } = useFacebook();
   const toast = useToast();
 
@@ -103,51 +132,124 @@ function Login() {
   }, [facebookLogin, refreshAuthContext, init, setUser, toast, logout]);
 
   return (
-    <SimpleGrid
-      as="main"
-      className={styles.container}
-      columns={isLg ? 1 : 2}
-      spacing={2}
-    >
-      <Box className={styles.cardContent}>
-        <Image src="/home.png" alt="image" height={1276} width={1206} />
-      </Box>
-      <Box className={isLg ? styles.contentLg : styles.content}>
-        <SwitchTheme className={styles.themeButton} />
-        <div>
-          <Heading id={styles.title} size="4xl">
-            dummy social network!
-          </Heading>
-          <Text id={styles.description} fontSize="2xl" isSecondary>
-            Our app is designed to connect you in an authentic way. Discover a
-            unique experience beyond the conventional.
-          </Text>
+    <main className={`${styles.page} ${poppins.className}`}>
+      <section className={styles.card} aria-label="Inicio de sesión">
+        <div className={styles.mosaic} aria-label="Galería de la comunidad">
+          {MOSAIC_TILES.map((tile) => (
+            <div
+              key={tile.id}
+              className={
+                tile.isStat ? `${styles.tile} ${styles.statTile}` : styles.tile
+              }
+              style={{
+                gridRow: `span ${tile.span}`,
+                backgroundColor: tile.bg,
+                color: tile.color,
+              }}
+            >
+              {tile.isStat ? (
+                <>
+                  <span className={styles.statValue}>12k</span>
+                  <span className={styles.statLabel}>fotos esta semana</span>
+                </>
+              ) : tile.Icon ? (
+                <tile.Icon size={26} aria-hidden="true" />
+              ) : null}
+            </div>
+          ))}
         </div>
-        <div className={styles.buttons}>
-          <Text fontSize="2xl">Sign in with:</Text>
-          <Button
-            rightIcon={<FcGoogle size="1.5em" />}
-            onClick={onGoogleLogin}
-            aria-label="sign in with google"
-            variant="outline"
-            className={styles.loginButton}
-            rounded="full"
-          >
-            <Text fontSize="xl">Google</Text>
-          </Button>
-          <Button
-            rightIcon={<ImFacebook2 color="blue" size="1.5em" />}
-            onClick={onFacebookLogin}
-            aria-label="sign in with facebook"
-            variant="outline"
-            className={styles.loginButton}
-            rounded="full"
-          >
-            <Text fontSize="xl">Facebook</Text>
-          </Button>
+
+        <div className={styles.panel}>
+          <header className={styles.topBar}>
+            <div className={styles.brand}>
+              <span className={styles.brandDot} aria-hidden="true" />
+              <Text
+                as="span"
+                className={styles.brandName}
+                style={{ fontFamily: "inherit", color: "inherit" }}
+              >
+                dummy
+              </Text>
+            </div>
+
+            <SwitchTheme />
+          </header>
+
+          <div className={styles.hero}>
+            <Heading
+              as="h1"
+              className={styles.headline}
+              style={{ fontFamily: "inherit", color: "inherit" }}
+            >
+              Mira.
+              <br />
+              Comparte.
+              <br />
+              <span className={styles.headlineAccent}>Conecta.</span>
+            </Heading>
+
+            <Text
+              className={styles.description}
+              style={{ fontFamily: "inherit", color: "var(--login-muted)" }}
+            >
+              Una red hecha de fotos y de las personas detrás de ellas.
+            </Text>
+
+            <div className={styles.actions}>
+              <Button
+                type="button"
+                onClick={onGoogleLogin}
+                aria-label="Continuar con Google"
+                leftIcon={<TbBrandGoogle size={18} aria-hidden="true" />}
+                rounded="full"
+                h="46px"
+                w="min(100%, 340px)"
+                bg="var(--login-btn-primary-bg)"
+                color="var(--login-btn-primary-fg)"
+                fontWeight={500}
+                fontSize="14px"
+                fontFamily="inherit"
+                _hover={{ bg: "var(--login-btn-primary-hover)" }}
+                _active={{ bg: "var(--login-btn-primary-active)" }}
+              >
+                Continuar con Google
+              </Button>
+
+              <Button
+                type="button"
+                onClick={onFacebookLogin}
+                aria-label="Continuar con Facebook"
+                leftIcon={<TbBrandFacebook size={18} aria-hidden="true" />}
+                variant="outline"
+                rounded="full"
+                h="46px"
+                w="min(100%, 340px)"
+                bg="transparent"
+                color="var(--login-fg)"
+                borderColor="var(--login-btn-outline-border)"
+                fontWeight={400}
+                fontSize="14px"
+                fontFamily="inherit"
+                _hover={{
+                  bg: "var(--login-btn-outline-hover-bg)",
+                  borderColor: "var(--login-btn-outline-hover-border)",
+                }}
+                _active={{ bg: "var(--login-btn-outline-hover-bg)" }}
+              >
+                Continuar con Facebook
+              </Button>
+            </div>
+
+            <Text
+              className={styles.legal}
+              style={{ fontFamily: "inherit", color: "var(--login-subtle)" }}
+            >
+              Al continuar aceptas los términos y la privacidad.
+            </Text>
+          </div>
         </div>
-      </Box>
-    </SimpleGrid>
+      </section>
+    </main>
   );
 }
 
