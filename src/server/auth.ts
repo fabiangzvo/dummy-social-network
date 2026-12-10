@@ -1,0 +1,112 @@
+import type { NextApiRequest, NextApiResponse } from "next";
+import { sql } from "drizzle-orm";
+
+import { db } from "../../db";
+import { users, type User } from "../../db/schema";
+
+type Provider = "google" | "facebook";
+
+interface ProviderProfile {
+  providerUserId: string;
+  email: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  displayName: string | null;
+  picture: string | null;
+}
+
+async function fetchGoogleProfile(token: string): Promise<ProviderProfile | null> {
+  const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) return null;
+  const p = await res.json();
+  if (!p?.sub) return null;
+  return {
+    providerUserId: String(p.sub),
+    email: p.email ?? null,
+    firstName: p.given_name ?? null,
+    lastName: p.family_name ?? null,
+    displayName: p.name ?? null,
+    picture: p.picture ?? null,
+  };
+}
+
+async function fetchFacebookProfile(token: string): Promise<ProviderProfile | null> {
+  const url = new URL("https://graph.facebook.com/me");
+  url.searchParams.set("fields", "id,first_name,last_name,name,email,picture");
+  url.searchParams.set("access_token", token);
+  const res = await fetch(url);
+  if (!res.ok) return null;
+  const p = await res.json();
+  if (!p?.id) return null;
+  return {
+    providerUserId: String(p.id),
+    email: p.email ?? null,
+    firstName: p.first_name ?? null,
+    lastName: p.last_name ?? null,
+    displayName: p.name ?? null,
+    picture: p.picture?.data?.url ?? null,
+  };
+}
+
+/**
+ * Verifies the Google/Facebook access token sent by the browser and returns
+ * the matching row in `users`, creating or refreshing it as needed.
+ * Returns null when the request isn't authenticated.
+ */
+export async function getCurrentUser(req: NextApiRequest): Promise<User | null> {
+  const header = req.headers.authorization || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  const provider = String(req.headers["x-auth-provider"] || "") as Provider;
+
+  if (!token || (provider !== "google" && provider !== "facebook")) return null;
+
+  const profile =
+    provider === "google"
+      ? await fetchGoogleProfile(token)
+      : await fetchFacebookProfile(token);
+  if (!profile) return null;
+
+  const [user] = await db
+    .insert(users)
+    .values({ provider, ...profile })
+    .onConflictDoUpdate({
+      target: [users.provider, users.providerUserId],
+      set: {
+        email: profile.email,
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        displayName: profile.displayName,
+        picture: profile.picture,
+        updatedAt: sql`now()`,
+      },
+    })
+    .returning();
+
+  return user;
+}
+
+/** Same as getCurrentUser, but answers 401 when there's no valid session. */
+export async function requireUser(
+  req: NextApiRequest,
+  res: NextApiResponse
+): Promise<User | null> {
+  const user = await getCurrentUser(req);
+  if (!user) {
+    res.status(401).json({ error: "Unauthorized" });
+    return null;
+  }
+  return user;
+}
+
+export function methodNotAllowed(res: NextApiResponse, allowed: string[]) {
+  res.setHeader("Allow", allowed.join(", "));
+  res.status(405).json({ error: "Method not allowed" });
+}
+
+export function parsePagination(req: NextApiRequest) {
+  const page = Math.max(0, Number(req.query.page) || 0);
+  const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
+  return { page, limit, offset: page * limit };
+}
