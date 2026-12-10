@@ -5,24 +5,20 @@
 }
 
 .masonry {
-  column-count: 3;
-  column-gap: 12px;
+  display: grid;
+  gap: 12px;
+  align-items: start;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-inline-size: 0;
 }
 
 .loader {
   display: flex;
   justify-content: center;
   padding-block: 1.5rem;
-}
-
-@media (max-width: 1024px) {
-  .masonry {
-    column-count: 2;
-  }
-}
-
-@media (max-width: 640px) {
-  .masonry {
-    column-count: 1;
-  }
 }

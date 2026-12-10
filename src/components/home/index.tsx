@@ -35,11 +35,11 @@ function Home() {
 
       const { data, page: currentPage, total } = response;
 
-      setPosts([...posts, ...data]);
+      setPosts((prev) => [...prev, ...data]);
 
       return { total, page: currentPage };
     },
-    [posts, tag]
+    [tag]
   );
 
   const { ref, loading, reset } = useDataFetch({ fetchData });

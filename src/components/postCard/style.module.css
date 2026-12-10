@@ -1,12 +1,12 @@
 .tile {
-  break-inside: avoid;
-  margin-block-end: 12px;
   border-radius: 12px;
   overflow: clip;
   position: relative;
   cursor: pointer;
   inline-size: 100%;
   background-color: var(--shadow);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 300px;
 }
 
 .image {

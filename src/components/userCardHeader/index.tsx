@@ -2,7 +2,6 @@ import {
   Box,
   Avatar,
   IconButton,
-  CardHeader,
   useDisclosure,
 } from "@chakra-ui/react";
 import { SlOptionsVertical } from "react-icons/sl";
@@ -27,7 +26,7 @@ function UserCardHeader(props: UserCardHeaderProps) {
 
   return (
     <>
-      <CardHeader>
+      <Box p={4}>
         <div className={styles.container}>
           <div className={styles.head}>
             <Avatar name={fullName} src={photo} />
@@ -49,7 +48,7 @@ function UserCardHeader(props: UserCardHeaderProps) {
             />
           )}
         </div>
-      </CardHeader>
+      </Box>
       <UserInfo isOpen={isOpen} onClose={onClose} userId={ownerId} />
     </>
   );

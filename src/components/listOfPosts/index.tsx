@@ -4,6 +4,7 @@ import { Post } from "@/types/Post";
 import PostCard from "@components/postCard";
 import Loader from "@components/loader";
 import NoResultsFound from "@components/noResultsFound";
+import { useMediaQuery } from "@hooks/useMediaQuery";
 
 import styles from "./style.module.css";
 
@@ -18,19 +19,37 @@ const ListOfPosts = forwardRef(function (
 ) {
   const { items, loading } = props;
 
+  const isSm = useMediaQuery("(max-width: 640px)");
+  const isLg = useMediaQuery("(max-width: 1024px)");
+  const columnCount = isSm ? 1 : isLg ? 2 : 3;
+
   const isEmpty = items.length < 1 && !loading;
 
-  const posts = useMemo(
-    () => items.map((post) => <PostCard key={post.id} {...post} />),
-    [items]
-  );
+  const columns = useMemo(() => {
+    const cols: Post[][] = Array.from({ length: columnCount }, () => []);
+    items.forEach((post, index) => {
+      cols[index % columnCount].push(post);
+    });
+    return cols;
+  }, [items, columnCount]);
 
   return (
     <section className={styles.wrapper} aria-label="Publicaciones">
       {isEmpty ? (
         <NoResultsFound />
       ) : (
-        <div className={styles.masonry}>{posts}</div>
+        <div
+          className={styles.masonry}
+          style={{ gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))` }}
+        >
+          {columns.map((col, colIndex) => (
+            <div key={colIndex} className={styles.column}>
+              {col.map((post) => (
+                <PostCard key={post.id} {...post} />
+              ))}
+            </div>
+          ))}
+        </div>
       )}
       <div ref={ref} className={styles.loader}>
         {loading && <Loader />}

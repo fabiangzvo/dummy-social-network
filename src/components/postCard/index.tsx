@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import Image from "next/image";
 import { FaRegHeart } from "react-icons/fa";
 import moment from "moment";
@@ -16,7 +16,7 @@ interface PostCardProps extends Post {
 }
 
 function PostCard(props: PostCardProps) {
-  const { text, image, likes, owner, publishDate, id, className } = props;
+  const { text, image, likes, owner, publishDate, tags, id, className } = props;
 
   const { isOpen, onToggle, onClose } = useDisclosure();
   const {
@@ -25,12 +25,18 @@ function PostCard(props: PostCardProps) {
     onClose: onUserClose,
   } = useDisclosure();
 
-  const { fullName, publish } = useMemo(() => {
-    const fullName = `${owner.firstName} ${owner.lastName}`;
-    const publish = `Published: ${moment(publishDate).format("DD MMMM YYYY ")}`;
+  const fullName = useMemo(
+    () => `${owner.firstName} ${owner.lastName}`,
+    [owner.firstName, owner.lastName]
+  );
 
-    return { fullName, publish };
-  }, [owner.firstName, owner.lastName, publishDate]);
+  const publish = useMemo(
+    () =>
+      isOpen
+        ? `Published: ${moment(publishDate).format("DD MMMM YYYY ")}`
+        : "",
+    [isOpen, publishDate]
+  );
 
   return (
     <>
@@ -67,19 +73,26 @@ function PostCard(props: PostCardProps) {
         </div>
       </article>
 
-      <Comments
-        isOpen={isOpen}
-        onClose={onClose}
-        postId={id}
-        image={image}
-        description={text}
-        name={fullName}
-        photo={owner.picture}
-        publishedAt={publish}
-      />
-      <UserInfo isOpen={isUserOpen} onClose={onUserClose} userId={owner.id} />
+      {isOpen && (
+        <Comments
+          isOpen={isOpen}
+          onClose={onClose}
+          postId={id}
+          image={image}
+          description={text}
+          name={fullName}
+          photo={owner.picture}
+          publishedAt={publish}
+          tags={tags}
+          likes={likes}
+          ownerId={owner.id}
+        />
+      )}
+      {isUserOpen && (
+        <UserInfo isOpen={isUserOpen} onClose={onUserClose} userId={owner.id} />
+      )}
     </>
   );
 }
 
-export default PostCard;
+export default memo(PostCard);
