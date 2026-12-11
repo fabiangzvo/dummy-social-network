@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { db } from "../../db";
 import { users, type User } from "../../db/schema";
@@ -50,9 +50,58 @@ async function fetchFacebookProfile(token: string): Promise<ProviderProfile | nu
   };
 }
 
+function normalizeName(value: string | null | undefined, fallback: string): string {
+  const trimmed = (value || "").trim();
+  return trimmed.length >= 2 ? trimmed.slice(0, 50) : fallback;
+}
+
+async function registerDummyApiUser(
+  provider: Provider,
+  profile: ProviderProfile
+): Promise<string | null> {
+  const host = process.env.NEXT_PUBLIC_DUMMY_API_HOST;
+  const appId = process.env.NEXT_PUBLIC_DUMMY_APP_ID;
+  if (!host || !appId) return null;
+
+  const [fallbackFirst, ...rest] = (profile.displayName || "").trim().split(/\s+/);
+  const firstName = normalizeName(profile.firstName || fallbackFirst, "User");
+  const lastName = normalizeName(profile.lastName || rest.join(" "), "Social");
+  const email =
+    profile.email || `${provider}.${profile.providerUserId}@dummy.local`;
+
+  try {
+    const res = await fetch(`${host.replace(/\/$/, "")}/user/create`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "app-id": appId,
+      },
+      body: JSON.stringify({
+        firstName,
+        lastName,
+        email,
+        ...(profile.picture ? { picture: profile.picture } : {}),
+      }),
+    });
+
+    if (!res.ok) {
+      console.error("dummy-api /user/create error:", res.status, await res.text());
+      return null;
+    }
+
+    const created = await res.json();
+    return created?.id ? String(created.id) : null;
+  } catch (err) {
+    console.error("dummy-api /user/create failed:", err);
+    return null;
+  }
+}
+
 /**
  * Verifies the Google/Facebook access token sent by the browser and returns
- * the matching row in `users`, creating or refreshing it as needed.
+ * the matching row in `users`, creating (and registering in dummy-api) or
+ * refreshing it as needed.
  * Returns null when the request isn't authenticated.
  */
 export async function getCurrentUser(req: NextApiRequest): Promise<User | null> {
@@ -68,9 +117,39 @@ export async function getCurrentUser(req: NextApiRequest): Promise<User | null> 
       : await fetchFacebookProfile(token);
   if (!profile) return null;
 
+  const [existing] = await db
+    .select()
+    .from(users)
+    .where(
+      and(
+        eq(users.provider, provider),
+        eq(users.providerUserId, profile.providerUserId)
+      )
+    )
+    .limit(1);
+
+  if (existing && existing.dummyUserId) {
+    const [updated] = await db
+      .update(users)
+      .set({
+        email: profile.email,
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        displayName: profile.displayName,
+        picture: profile.picture,
+        updatedAt: sql`now()`,
+      })
+      .where(eq(users.id, existing.id))
+      .returning();
+
+    return updated;
+  }
+
+  const dummyUserId = await registerDummyApiUser(provider, profile);
+
   const [user] = await db
     .insert(users)
-    .values({ provider, ...profile })
+    .values({ provider, ...profile, dummyUserId })
     .onConflictDoUpdate({
       target: [users.provider, users.providerUserId],
       set: {
@@ -79,6 +158,7 @@ export async function getCurrentUser(req: NextApiRequest): Promise<User | null> 
         lastName: profile.lastName,
         displayName: profile.displayName,
         picture: profile.picture,
+        ...(dummyUserId ? { dummyUserId } : {}),
         updatedAt: sql`now()`,
       },
     })

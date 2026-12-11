@@ -13,6 +13,7 @@ import { useToast } from "@chakra-ui/react";
 import { GoogleUserInfo, UserContextProps } from "@/types/GoogleUser";
 import { FacebookUser } from "@/types/FacebookUser";
 import { getUserProfile } from "@api/userGoogle";
+import { getMe } from "@api/social";
 
 import { AuthContext } from "./AuthContext";
 
@@ -52,6 +53,7 @@ export const UserInfoProvider = (props: UserInfoProviderProps) => {
         });
 
         setUser(userInfo);
+        await getMe().catch((err) => console.error("Failed to sync user:", err));
       } else if (loginType === "facebook") {
         try {
           const api = await init();
@@ -86,6 +88,9 @@ export const UserInfoProvider = (props: UserInfoProviderProps) => {
             });
 
             profile && setUser(profile as FacebookUser);
+            if (profile) {
+              await getMe().catch((err) => console.error("Failed to sync user:", err));
+            }
           }
         } catch (e) {
           toast({

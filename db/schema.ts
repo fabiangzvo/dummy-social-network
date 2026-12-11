@@ -19,6 +19,7 @@ export const users = pgTable(
     id: uuid().primaryKey().defaultRandom(),
     provider: text().notNull(), // "google" | "facebook"
     providerUserId: text("provider_user_id").notNull(),
+    dummyUserId: text("dummy_user_id"),
     email: text(),
     firstName: text("first_name"),
     lastName: text("last_name"),
