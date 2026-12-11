@@ -1,12 +1,13 @@
-import { useCallback, useState } from "react";
+import { FormEvent, useCallback, useState } from "react";
 import ImageComponent from "next/image";
 import { Poppins } from "next/font/google";
 import moment from "moment";
-import { Avatar, useDisclosure } from "@chakra-ui/react";
-import { TbHeart } from "react-icons/tb";
+import { Avatar, useDisclosure, useToast } from "@chakra-ui/react";
+import { TbArrowUp, TbHeart } from "react-icons/tb";
 
 import Modal from "@components/modal";
 import { getCommentsByPost } from "@api/comment";
+import { addComment } from "@api/social";
 import useDataFetch from "@hooks/useDataFetch";
 import { FetchDataInterface } from "@/types/Paginate";
 import { CommentList } from "@/types/Comments";
@@ -51,6 +52,10 @@ function Comments(props: CommentsProps) {
 
   const [comments, setComments] = useState([] as CommentList);
   const [liked, setLiked] = useState(false);
+  const [message, setMessage] = useState("");
+  const [formError, setFormError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const toast = useToast();
   const {
     isOpen: isUserOpen,
     onOpen: onUserOpen,
@@ -76,6 +81,36 @@ function Comments(props: CommentsProps) {
   );
 
   const { ref, loading, page } = useDataFetch({ fetchData });
+
+  const handleSubmit = useCallback(
+    async (e: FormEvent) => {
+      e.preventDefault();
+      const trimmed = message.trim();
+      if (!trimmed) {
+        setFormError("Escribe algo primero");
+        return;
+      }
+      if (submitting) return;
+
+      try {
+        setSubmitting(true);
+        setFormError("");
+        const created = await addComment(postId, trimmed);
+        setComments((prev) => [created, ...prev]);
+        setMessage("");
+      } catch {
+        toast({
+          title: "No se pudo enviar el comentario",
+          status: "error",
+          duration: 4000,
+          isClosable: true,
+        });
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [message, postId, submitting, toast]
+  );
 
   return (
     <>
@@ -177,6 +212,30 @@ function Comments(props: CommentsProps) {
               )}
               <div ref={ref}>{loading && page !== 0 && <Loader />}</div>
             </div>
+
+            <form className={styles.composer} onSubmit={handleSubmit}>
+              <div className={styles.composerRow}>
+                <input
+                  className={styles.composerInput}
+                  placeholder="Escribe un comentario"
+                  value={message}
+                  disabled={submitting}
+                  onChange={(e) => {
+                    setMessage(e.target.value);
+                    if (formError) setFormError("");
+                  }}
+                />
+                <button
+                  type="submit"
+                  className={styles.sendBtn}
+                  disabled={submitting}
+                  aria-label="Enviar"
+                >
+                  <TbArrowUp size={16} aria-hidden="true" />
+                </button>
+              </div>
+              {formError && <div className={styles.composerError}>{formError}</div>}
+            </form>
           </aside>
         </div>
       </Modal>
