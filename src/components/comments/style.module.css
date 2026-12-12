@@ -155,6 +155,21 @@
   border-color: var(--gx-accent);
 }
 
+.saveBtn {
+  height: 32px;
+  width: 40px;
+  padding: 0;
+  margin-left: auto;
+  border-radius: 9999px;
+  border: 1px solid var(--gx-line);
+  background: transparent;
+  color: var(--gx-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
 .commentsLabel {
   padding: 10px 14px 0;
   font-size: 12px;

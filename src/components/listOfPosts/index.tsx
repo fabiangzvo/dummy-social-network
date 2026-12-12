@@ -11,13 +11,15 @@ import styles from "./style.module.css";
 interface ListOfPostsProps {
   items: Array<Post>;
   loading: boolean;
+  onLikeChange?: (postId: string, dbLikes: number, likedByMe: boolean) => void;
+  onSaveChange?: (postId: string, savedByMe: boolean) => void;
 }
 
 const ListOfPosts = forwardRef(function (
   props: ListOfPostsProps,
   ref: ForwardedRef<HTMLDivElement>
 ) {
-  const { items, loading } = props;
+  const { items, loading, onLikeChange, onSaveChange } = props;
 
   const isSm = useMediaQuery("(max-width: 640px)");
   const isLg = useMediaQuery("(max-width: 1024px)");
@@ -45,7 +47,12 @@ const ListOfPosts = forwardRef(function (
           {columns.map((col, colIndex) => (
             <div key={colIndex} className={styles.column}>
               {col.map((post) => (
-                <PostCard key={post.id} {...post} />
+                <PostCard
+                  key={post.id}
+                  {...post}
+                  onLikeChange={onLikeChange}
+                  onSaveChange={onSaveChange}
+                />
               ))}
             </div>
           ))}

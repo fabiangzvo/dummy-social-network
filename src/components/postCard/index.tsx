@@ -1,6 +1,6 @@
-import { memo, useMemo } from "react";
+import { memo, useCallback, useMemo } from "react";
 import Image from "next/image";
-import { FaRegHeart } from "react-icons/fa";
+import { FaHeart, FaRegHeart } from "react-icons/fa";
 import moment from "moment";
 import { Avatar, useDisclosure } from "@chakra-ui/react";
 import cs from "classnames";
@@ -13,10 +13,43 @@ import styles from "./style.module.css";
 
 interface PostCardProps extends Post {
   className?: string;
+  dbLikes?: number;
+  likedByMe?: boolean;
+  savedByMe?: boolean;
+  onLikeChange?: (postId: string, dbLikes: number, likedByMe: boolean) => void;
+  onSaveChange?: (postId: string, savedByMe: boolean) => void;
 }
 
 function PostCard(props: PostCardProps) {
-  const { text, image, likes, owner, publishDate, tags, id, className } = props;
+  const {
+    text,
+    image,
+    likes,
+    owner,
+    publishDate,
+    tags,
+    id,
+    className,
+    dbLikes = 0,
+    likedByMe = false,
+    savedByMe = false,
+    onLikeChange,
+    onSaveChange,
+  } = props;
+
+  const handleLikeChange = useCallback(
+    (nextDbLikes: number, nextLiked: boolean) => {
+      onLikeChange?.(id, nextDbLikes, nextLiked);
+    },
+    [id, onLikeChange]
+  );
+
+  const handleSaveChange = useCallback(
+    (nextSaved: boolean) => {
+      onSaveChange?.(id, nextSaved);
+    },
+    [id, onSaveChange]
+  );
 
   const { isOpen, onToggle, onClose } = useDisclosure();
   const {
@@ -67,8 +100,12 @@ function PostCard(props: PostCardProps) {
           </button>
 
           <span className={styles.likes}>
-            <FaRegHeart aria-hidden="true" />
-            <span>{likes}</span>
+            {likedByMe ? (
+              <FaHeart color="#FF5A4E" aria-hidden="true" />
+            ) : (
+              <FaRegHeart aria-hidden="true" />
+            )}
+            <span>{likes + dbLikes}</span>
           </span>
         </div>
       </article>
@@ -85,7 +122,12 @@ function PostCard(props: PostCardProps) {
           publishedAt={publish}
           tags={tags}
           likes={likes}
+          initialDbLikes={dbLikes}
+          initialLiked={likedByMe}
+          initialSaved={savedByMe}
           ownerId={owner.id}
+          onLikeChange={handleLikeChange}
+          onSaveChange={handleSaveChange}
         />
       )}
       {isUserOpen && (

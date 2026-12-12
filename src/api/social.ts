@@ -37,6 +37,17 @@ export const updateMe = (data: { bio?: string; displayName?: string }) =>
 export const getPostStats = (postId: string) =>
   socialApi.get<PostStats>(`/posts/${postId}`).then((r) => r.data);
 
+export const getBatchPostLikes = (postIds: string[]) =>
+  socialApi
+    .get<{
+      counts: Record<string, number>;
+      likedIds: string[];
+      savedIds: string[];
+    }>("/posts/likes", {
+      params: { ids: postIds.join(",") },
+    })
+    .then((r) => r.data);
+
 export const likePost = (postId: string) => socialApi.post(`/posts/${postId}/like`).then((r) => r.data);
 export const unlikePost = (postId: string) => socialApi.delete(`/posts/${postId}/like`).then((r) => r.data);
 

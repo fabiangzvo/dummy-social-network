@@ -3,11 +3,23 @@ import ImageComponent from "next/image";
 import { Poppins } from "next/font/google";
 import moment from "moment";
 import { Avatar, useDisclosure, useToast } from "@chakra-ui/react";
-import { TbArrowUp, TbHeart } from "react-icons/tb";
+import {
+  TbArrowUp,
+  TbBookmark,
+  TbBookmarkFilled,
+  TbHeart,
+  TbHeartFilled,
+} from "react-icons/tb";
 
 import Modal from "@components/modal";
 import { getCommentsByPost } from "@api/comment";
-import { addComment } from "@api/social";
+import {
+  addComment,
+  likePost,
+  savePost,
+  unlikePost,
+  unsavePost,
+} from "@api/social";
 import useDataFetch from "@hooks/useDataFetch";
 import { FetchDataInterface } from "@/types/Paginate";
 import { CommentList } from "@/types/Comments";
@@ -32,7 +44,12 @@ interface CommentsProps {
   publishedAt: string;
   tags?: string[];
   likes?: number;
+  initialDbLikes?: number;
+  initialLiked?: boolean;
+  initialSaved?: boolean;
   ownerId?: string;
+  onLikeChange?: (dbLikes: number, likedByMe: boolean) => void;
+  onSaveChange?: (savedByMe: boolean) => void;
 }
 
 function Comments(props: CommentsProps) {
@@ -47,11 +64,18 @@ function Comments(props: CommentsProps) {
     publishedAt,
     tags = [],
     likes = 0,
+    initialDbLikes = 0,
+    initialLiked = false,
+    initialSaved = false,
     ownerId = "",
+    onLikeChange,
+    onSaveChange,
   } = props;
 
   const [comments, setComments] = useState([] as CommentList);
-  const [liked, setLiked] = useState(false);
+  const [liked, setLiked] = useState(initialLiked);
+  const [saved, setSaved] = useState(initialSaved);
+  const [dbLikes, setDbLikes] = useState(initialDbLikes);
   const [message, setMessage] = useState("");
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -61,6 +85,55 @@ function Comments(props: CommentsProps) {
     onOpen: onUserOpen,
     onClose: onUserClose,
   } = useDisclosure();
+
+  const handleToggleLike = useCallback(async () => {
+    const next = !liked;
+    const nextDbLikes = Math.max(0, dbLikes + (next ? 1 : -1));
+    setLiked(next);
+    setDbLikes(nextDbLikes);
+    onLikeChange?.(nextDbLikes, next);
+
+    try {
+      if (next) {
+        await likePost(postId);
+      } else {
+        await unlikePost(postId);
+      }
+    } catch {
+      setLiked(!next);
+      setDbLikes(dbLikes);
+      onLikeChange?.(dbLikes, !next);
+      toast({
+        title: "No se pudo actualizar el me gusta",
+        status: "error",
+        duration: 3000,
+        isClosable: true,
+      });
+    }
+  }, [dbLikes, liked, onLikeChange, postId, toast]);
+
+  const handleToggleSave = useCallback(async () => {
+    const next = !saved;
+    setSaved(next);
+    onSaveChange?.(next);
+
+    try {
+      if (next) {
+        await savePost(postId);
+      } else {
+        await unsavePost(postId);
+      }
+    } catch {
+      setSaved(!next);
+      onSaveChange?.(!next);
+      toast({
+        title: "No se pudo guardar la publicación",
+        status: "error",
+        duration: 3000,
+        isClosable: true,
+      });
+    }
+  }, [onSaveChange, postId, saved, toast]);
 
   const fetchData = useCallback(
     async ({ page }: FetchDataInterface) => {
@@ -171,10 +244,33 @@ function Comments(props: CommentsProps) {
                 className={
                   liked ? `${styles.likeBtn} ${styles.likeBtnActive}` : styles.likeBtn
                 }
-                onClick={() => setLiked((v) => !v)}
+                aria-pressed={liked}
+                onClick={handleToggleLike}
               >
-                <TbHeart size={15} aria-hidden="true" />
-                <span>{likes + (liked ? 1 : 0)}</span>
+                {liked ? (
+                  <TbHeartFilled size={15} aria-hidden="true" />
+                ) : (
+                  <TbHeart size={15} aria-hidden="true" />
+                )}
+                <span>{likes + dbLikes}</span>
+              </button>
+
+              <button
+                type="button"
+                className={
+                  saved
+                    ? `${styles.saveBtn} ${styles.likeBtnActive}`
+                    : styles.saveBtn
+                }
+                aria-label={saved ? "Quitar de guardados" : "Guardar"}
+                aria-pressed={saved}
+                onClick={handleToggleSave}
+              >
+                {saved ? (
+                  <TbBookmarkFilled size={15} aria-hidden="true" />
+                ) : (
+                  <TbBookmark size={15} aria-hidden="true" />
+                )}
               </button>
             </div>
 

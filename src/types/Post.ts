@@ -5,6 +5,9 @@ export interface Post {
   text: string;
   image: string;
   likes: number;
+  dbLikes?: number;
+  likedByMe?: boolean;
+  savedByMe?: boolean;
   tags: Array<string>;
   publishDate: string;
   owner: UserPreview;
