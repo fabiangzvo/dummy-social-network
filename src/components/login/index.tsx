@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useContext } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
+import Image from "next/image";
 import { Poppins } from "next/font/google";
 import { useGoogleLogin, TokenResponse } from "@react-oauth/google";
 import { Button, useToast } from "@chakra-ui/react";
@@ -18,6 +19,8 @@ import {
 import { AuthContext } from "@context/AuthContext";
 import { UserInfoContext } from "@context/googleUserInfo";
 import { FacebookUser } from "@/types/FacebookUser";
+import { Post } from "@/types/Post";
+import { getPostsByTag } from "@api/post";
 import Heading from "@components/heading";
 import Text from "@components/text";
 import SwitchTheme from "@components/switchTheme";
@@ -51,9 +54,24 @@ const MOSAIC_TILES: MosaicTile[] = [
 function Login() {
   const { refreshAuthContext, logout } = useContext(AuthContext);
   const { setUser } = useContext(UserInfoContext);
+  const [mosaicPosts, setMosaicPosts] = useState<Post[]>([]);
 
   const { init } = useFacebook();
   const toast = useToast();
+
+  useEffect(() => {
+    let cancelled = false;
+
+    getPostsByTag({ tagId: "nature", limit: 7, page: 0 })
+      .then(({ data }) => {
+        if (!cancelled) setMosaicPosts(data);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const onSuccess = useCallback(
     (response: TokenResponse) => {
@@ -135,28 +153,39 @@ function Login() {
     <main className={`${styles.page} ${poppins.className}`}>
       <section className={styles.card} aria-label="Inicio de sesión">
         <div className={styles.mosaic} aria-label="Galería de la comunidad">
-          {MOSAIC_TILES.map((tile) => (
-            <div
-              key={tile.id}
-              className={
-                tile.isStat ? `${styles.tile} ${styles.statTile}` : styles.tile
-              }
-              style={{
-                gridRow: `span ${tile.span}`,
-                backgroundColor: tile.bg,
-                color: tile.color,
-              }}
-            >
-              {tile.isStat ? (
-                <>
-                  <span className={styles.statValue}>12k</span>
-                  <span className={styles.statLabel}>fotos esta semana</span>
-                </>
-              ) : tile.Icon ? (
-                <tile.Icon size={26} aria-hidden="true" />
-              ) : null}
-            </div>
-          ))}
+          {MOSAIC_TILES.map((tile, index) => {
+            const post = !tile.isStat ? mosaicPosts[index] : undefined;
+            return (
+              <div
+                key={tile.id}
+                className={
+                  tile.isStat ? `${styles.tile} ${styles.statTile}` : styles.tile
+                }
+                style={{
+                  gridRow: `span ${tile.span}`,
+                  backgroundColor: tile.bg,
+                  color: tile.color,
+                }}
+              >
+                {tile.isStat ? (
+                  <>
+                    <span className={styles.statValue}>12k</span>
+                    <span className={styles.statLabel}>fotos esta semana</span>
+                  </>
+                ) : post?.image ? (
+                  <Image
+                    src={post.image}
+                    alt={post.text || "Foto de la comunidad"}
+                    fill
+                    sizes="(max-width: 768px) 33vw, 20vw"
+                    className={styles.tileImage}
+                  />
+                ) : tile.Icon ? (
+                  <tile.Icon size={26} aria-hidden="true" />
+                ) : null}
+              </div>
+            );
+          })}
         </div>
 
         <div className={styles.panel}>

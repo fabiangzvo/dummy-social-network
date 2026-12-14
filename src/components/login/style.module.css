@@ -58,6 +58,12 @@
   align-items: center;
   justify-content: center;
   min-inline-size: 0;
+  position: relative;
+  overflow: clip;
+}
+
+.tileImage {
+  object-fit: cover;
 }
 
 .statTile {
