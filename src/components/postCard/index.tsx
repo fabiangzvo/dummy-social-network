@@ -82,7 +82,7 @@ function PostCard(props: PostCardProps) {
           src={image}
           width={400}
           height={500}
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1440px) 25vw, 20vw"
           alt={text}
         />
 

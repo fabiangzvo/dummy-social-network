@@ -1,5 +1,5 @@
 .wrapper {
-  inline-size: min(100%, 1200px);
+  inline-size: 100%;
   padding-inline: clamp(0.75rem, 2vw, 1.5rem);
   padding-block-start: 1rem;
 }

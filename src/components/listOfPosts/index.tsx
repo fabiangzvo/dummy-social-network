@@ -23,7 +23,8 @@ const ListOfPosts = forwardRef(function (
 
   const isSm = useMediaQuery("(max-width: 640px)");
   const isLg = useMediaQuery("(max-width: 1024px)");
-  const columnCount = isSm ? 1 : isLg ? 2 : 3;
+  const isXl = useMediaQuery("(max-width: 1440px)");
+  const columnCount = isSm ? 1 : isLg ? 2 : isXl ? 4 : 5;
 
   const isEmpty = items.length < 1 && !loading;
 
