@@ -26,14 +26,6 @@
   --rail-muted: var(--paragraph);
 }
 
-.brandDot {
-  inline-size: 24px;
-  block-size: 24px;
-  border-radius: 50%;
-  background-color: var(--rail-accent);
-  flex-shrink: 0;
-}
-
 .navIcons {
   display: flex;
   flex-direction: column;

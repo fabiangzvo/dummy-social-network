@@ -7,8 +7,6 @@ import styles from "./style.module.css";
 function Navbar() {
   return (
     <aside className={styles.rail} aria-label="Navegación principal">
-      <div className={styles.brandDot} aria-hidden="true" />
-
       <nav className={styles.navIcons}>
         <button
           type="button"

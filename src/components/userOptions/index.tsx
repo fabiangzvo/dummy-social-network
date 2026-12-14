@@ -1,13 +1,15 @@
 import { useContext, useCallback, useMemo } from "react";
+import { Poppins } from "next/font/google";
 import {
   Menu,
   MenuButton,
   MenuList,
   MenuItem,
   Avatar,
-  MenuDivider,
+  useColorMode,
 } from "@chakra-ui/react";
 import { HiChevronDown } from "react-icons/hi";
+import { TbLogout, TbMoon, TbSun } from "react-icons/tb";
 import { googleLogout } from "@react-oauth/google";
 import _get from "lodash.get";
 
@@ -19,6 +21,11 @@ import { useMediaQuery } from "@hooks/useMediaQuery";
 
 import styles from "./style.module.css";
 
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+});
+
 interface UserOptionsProps {
   compact?: boolean;
 }
@@ -26,6 +33,7 @@ interface UserOptionsProps {
 function UserOptions({ compact = false }: UserOptionsProps) {
   const { user } = useContext(UserInfoContext);
   const { logout } = useContext(AuthContext);
+  const { colorMode } = useColorMode();
 
   const isLg = useMediaQuery("(max-width: 1024px)");
 
@@ -44,23 +52,23 @@ function UserOptions({ compact = false }: UserOptionsProps) {
     googleLogout();
   }, [logout]);
 
-  const element = (
-    <div className={isLg ? styles.contentCentered : styles.content}>
-      <Text className={styles.name} fontSize="xl">
-        {user?.name}
-      </Text>
-      <Text fontSize="md">{user?.email}</Text>
-    </div>
-  );
+  const isDark = colorMode === "dark";
 
   return (
-    <Menu>
-      <MenuButton as={"button"} aria-label="Opciones de usuario">
+    <Menu placement={compact ? "right-end" : "bottom-end"} offset={[0, 10]}>
+      <MenuButton as="button" className={styles.trigger} aria-label="Opciones de usuario">
         {compact ? (
           <Avatar size="sm" src={picture} name={user?.name} />
         ) : (
           <div className={styles.container}>
-            {!isLg && element}
+            {!isLg && (
+              <div className={styles.content}>
+                <Text className={styles.name} fontSize="xl">
+                  {user?.name}
+                </Text>
+                <Text fontSize="md">{user?.email}</Text>
+              </div>
+            )}
             &emsp;
             <Avatar src={picture} name={user?.name} />
             &emsp;
@@ -68,15 +76,35 @@ function UserOptions({ compact = false }: UserOptionsProps) {
           </div>
         )}
       </MenuButton>
-      <MenuList>
-        {(isLg || compact) && <div>{element}</div>}
-        <div className={styles.themeContainer}>
-          <span>Mode:&nbsp;</span>
+
+      <MenuList className={`${styles.menuList} ${poppins.className}`}>
+        <div className={styles.profileHeader}>
+          <Avatar size="sm" src={picture} name={user?.name} />
+          <div className={styles.profileMeta}>
+            <div className={styles.profileName}>{user?.name || "Usuario"}</div>
+            {user?.email && <div className={styles.profileEmail}>{user.email}</div>}
+          </div>
+        </div>
+
+        <div className={styles.divider} />
+
+        <div className={styles.themeRow}>
+          <span className={styles.themeLabel}>
+            {isDark ? (
+              <TbMoon size={16} aria-hidden="true" />
+            ) : (
+              <TbSun size={16} aria-hidden="true" />
+            )}
+            <span>{isDark ? "Modo oscuro" : "Modo claro"}</span>
+          </span>
           <SwitchTheme />
         </div>
-        <MenuDivider />
-        <MenuItem minH="40px" onClick={handleClick} className={styles.item}>
-          Logout
+
+        <div className={styles.divider} />
+
+        <MenuItem onClick={handleClick} className={styles.logoutItem}>
+          <TbLogout size={16} aria-hidden="true" />
+          <span>Cerrar sesión</span>
         </MenuItem>
       </MenuList>
     </Menu>
