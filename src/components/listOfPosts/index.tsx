@@ -11,6 +11,9 @@ import styles from "./style.module.css";
 interface ListOfPostsProps {
   items: Array<Post>;
   loading: boolean;
+  activeTag?: string;
+  onClearFilter?: () => void;
+  onSelectTag?: (tag: string) => void;
   onLikeChange?: (postId: string, dbLikes: number, likedByMe: boolean) => void;
   onSaveChange?: (postId: string, savedByMe: boolean) => void;
 }
@@ -19,7 +22,15 @@ const ListOfPosts = forwardRef(function (
   props: ListOfPostsProps,
   ref: ForwardedRef<HTMLDivElement>
 ) {
-  const { items, loading, onLikeChange, onSaveChange } = props;
+  const {
+    items,
+    loading,
+    activeTag,
+    onClearFilter,
+    onSelectTag,
+    onLikeChange,
+    onSaveChange,
+  } = props;
 
   const isSm = useMediaQuery("(max-width: 640px)");
   const isLg = useMediaQuery("(max-width: 1024px)");
@@ -39,7 +50,11 @@ const ListOfPosts = forwardRef(function (
   return (
     <section className={styles.wrapper} aria-label="Publicaciones">
       {isEmpty ? (
-        <NoResultsFound />
+        <NoResultsFound
+          tag={activeTag}
+          onClearFilter={onClearFilter}
+          onSelectTag={onSelectTag}
+        />
       ) : (
         <div
           className={styles.masonry}

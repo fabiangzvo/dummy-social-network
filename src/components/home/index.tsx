@@ -172,6 +172,9 @@ function Home() {
         items={posts}
         loading={loading}
         ref={ref}
+        activeTag={tag}
+        onClearFilter={clearTag}
+        onSelectTag={setTag}
         onLikeChange={handleLikeChange}
         onSaveChange={handleSaveChange}
       />
