@@ -1,8 +1,8 @@
-import { useState, MouseEventHandler, useEffect } from "react";
+import { MouseEventHandler } from "react";
 import { Box } from "@chakra-ui/react";
 
-import { getTags } from "@api/tag";
 import ListOfTags from "@components/listOfTags";
+import { useTagsStore } from "@store/tagsStore";
 
 import style from "./style.module.css";
 
@@ -23,34 +23,7 @@ function Tags(props: TagsProps) {
     onClose,
   } = props;
 
-  const [tags, setTags] = useState([] as string[]);
-  const [loading, setLoading] = useState<boolean>(false);
-
-  useEffect(() => {
-    async function getInitialData() {
-      setLoading(true);
-      const { data } = await getTags({});
-
-      const cleanTagRegex = /^[\p{Script=Latin}0-9_\s-]{2,30}$/u;
-
-      const listOfTags = data.reduce(
-        (tagList: Array<string>, currentValue: string) => {
-          const tag =
-            typeof currentValue === "string" ? currentValue.trim() : "";
-          if (!tag || !cleanTagRegex.test(tag)) return tagList;
-
-          return [...tagList, tag];
-        },
-        [],
-      );
-
-      setTags(listOfTags);
-
-      setLoading(false);
-    }
-
-    getInitialData();
-  }, []);
+  const { tags, loading } = useTagsStore();
 
   return (
     <Box className={style.container}>

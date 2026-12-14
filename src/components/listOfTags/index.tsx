@@ -41,24 +41,16 @@ function ListOfTags(props: ListOfTagsProps): JSX.Element {
   const normalizedQuery = query.trim().toLowerCase();
 
   const { matches, popularList, otherList } = useMemo(() => {
-    const sortAlphaFirst = (a: string, b: string) => {
-      const aDigit = /^\d/.test(a);
-      const bDigit = /^\d/.test(b);
-      if (aDigit !== bDigit) return aDigit ? 1 : -1;
-      return a.localeCompare(b);
-    };
-
-    const cleanItems = Array.from(new Set(items)).sort(sortAlphaFirst);
     const popularSet = new Set(POPULAR_TAGS);
 
     const matches = normalizedQuery
-      ? cleanItems.filter((tag) => tag.toLowerCase().includes(normalizedQuery))
+      ? items.filter((tag) => tag.toLowerCase().includes(normalizedQuery))
       : [];
 
     const popularList = POPULAR_TAGS.filter(
-      (tag) => cleanItems.includes(tag) || items.length === 0
+      (tag) => items.includes(tag) || items.length === 0
     );
-    const otherList = cleanItems.filter((tag) => !popularSet.has(tag));
+    const otherList = items.filter((tag) => !popularSet.has(tag));
 
     return { matches, popularList, otherList };
   }, [items, normalizedQuery]);

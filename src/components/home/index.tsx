@@ -11,6 +11,7 @@ import useDataFetch from "@hooks/useDataFetch";
 import Tags from "@components/tags";
 import Modal from "@components/modal";
 import ListOfPosts from "@components/listOfPosts";
+import { useTagsStore } from "@store/tagsStore";
 
 import styles from "./style.module.css";
 
@@ -23,6 +24,11 @@ function Home() {
   const [posts, setPosts] = useState([] as Post[]);
   const [tag, setTag] = useState("");
   const { isOpen, onOpen, onClose } = useDisclosure();
+
+  const handleOpenSearch = useCallback(() => {
+    useTagsStore.getState().fetchTags();
+    onOpen();
+  }, [onOpen]);
 
   const fetchData = useCallback(
     async ({ page }: FetchDataInterface) => {
@@ -97,12 +103,12 @@ function Home() {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        onOpen();
+        handleOpenSearch();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onOpen]);
+  }, [handleOpenSearch]);
 
   const clearTag = useCallback(() => {
     setTag("");
@@ -135,7 +141,7 @@ function Home() {
                 ? `${styles.searchBtn} ${styles.searchBtnActive}`
                 : styles.searchBtn
             }
-            onClick={onOpen}>
+            onClick={handleOpenSearch}>
             {tag ? (
               <>
                 <TbFilter size={15} aria-hidden="true" />
