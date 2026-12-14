@@ -99,6 +99,13 @@
   cursor: pointer;
 }
 
-.filterModal {
-  padding-block: 1.5rem;
+.paletteModal {
+  background: transparent !important;
+  box-shadow: none !important;
+  width: min(94vw, 720px) !important;
+  max-width: min(94vw, 720px) !important;
+}
+
+#paletteBody {
+  padding: 0;
 }

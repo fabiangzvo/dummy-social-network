@@ -14,6 +14,7 @@ interface ModalProps {
   bodyId?: string;
   size?: string;
   modalContentId?: string;
+  hideCloseButton?: boolean;
 }
 
 function Modal(props: ModalProps) {
@@ -24,6 +25,7 @@ function Modal(props: ModalProps) {
     bodyId,
     size = "4xl",
     modalContentId,
+    hideCloseButton = false,
   } = props;
 
   return (
@@ -36,7 +38,7 @@ function Modal(props: ModalProps) {
     >
       <ModalOverlay />
       <ModalContent className={modalContentId}>
-        <ModalCloseButton />
+        {!hideCloseButton && <ModalCloseButton />}
         <ModalBody id={bodyId}>{children}</ModalBody>
       </ModalContent>
     </ChakraModal>

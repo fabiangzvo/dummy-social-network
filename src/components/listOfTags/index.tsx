@@ -1,135 +1,169 @@
-import { useMemo, MouseEventHandler, useState, useCallback } from "react";
-import {
-  Tag,
-  Button,
-  useDisclosure,
-  Grid,
-  GridItem,
-  Tooltip,
-} from "@chakra-ui/react";
-import cs from "classnames";
+import { MouseEventHandler, useEffect, useMemo, useRef, useState } from "react";
+import { TbSearch } from "react-icons/tb";
 
-import Text from "@components/text";
-import NoResultsFound from "@components/noResultsFound";
-import SearchTagInput from "@components/searchTagInput";
-import { useMediaQuery } from "@hooks/useMediaQuery";
+import Loader from "@components/loader";
 
 import styles from "./style.module.css";
+
+const POPULAR_TAGS = ["dog", "nature", "winter", "pet"];
 
 interface ListOfTagsProps {
   items: Array<string>;
   loading: boolean;
-  onClick: MouseEventHandler<HTMLElement>;
+  onClick?: MouseEventHandler<HTMLElement>;
   isSelectedTag?: boolean;
+  selectedTag?: string;
+  onApplyTag?: (tag: string) => void;
+  onClose?: () => void;
 }
 
 function ListOfTags(props: ListOfTagsProps): JSX.Element {
-  const { items, loading, onClick, isSelectedTag } = props;
+  const {
+    items,
+    loading,
+    selectedTag = "",
+    onApplyTag,
+    onClose,
+  } = props;
 
-  const [foundTags, setFoundTags] = useState<Array<string>>([]);
-  const [isSearched, setIsSearched] = useState<boolean>(false);
-  const [searchText, setSearchText] = useState<string>("");
-  const { isOpen, onToggle } = useDisclosure();
-  const isLg = useMediaQuery("(max-width: 1024px)");
+  const [query, setQuery] = useState("");
+  const [draftTag, setDraftTag] = useState(selectedTag);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const onSearchTag = useCallback(
-    (text: string) => {
-      const isEmpty = text === "";
+  useEffect(() => {
+    setDraftTag(selectedTag);
+  }, [selectedTag]);
 
-      if (!isEmpty) {
-        const result = items.filter((tag) => tag.includes(text));
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
 
-        setFoundTags(result);
-        setIsSearched(true);
-      } else {
-        setIsSearched(false);
-        setFoundTags([]);
-      }
-    },
-    [items]
-  );
+  const normalizedQuery = query.trim().toLowerCase();
 
-  const handleCleanFilter = useCallback<MouseEventHandler<HTMLElement>>(
-    (e) => {
-      setSearchText("");
-      setFoundTags([]);
-      setIsSearched(false);
+  const { matches, popularList, otherList } = useMemo(() => {
+    const sortAlphaFirst = (a: string, b: string) => {
+      const aDigit = /^\d/.test(a);
+      const bDigit = /^\d/.test(b);
+      if (aDigit !== bDigit) return aDigit ? 1 : -1;
+      return a.localeCompare(b);
+    };
 
-      onClick(e);
-    },
-    [onClick]
-  );
+    const cleanItems = Array.from(new Set(items)).sort(sortAlphaFirst);
+    const popularSet = new Set(POPULAR_TAGS);
 
-  const tags = useMemo(() => {
-    const tags = isSearched ? foundTags : items;
+    const matches = normalizedQuery
+      ? cleanItems.filter((tag) => tag.toLowerCase().includes(normalizedQuery))
+      : [];
 
-    if (isSearched && foundTags.length < 1) return <NoResultsFound />;
-
-    return tags.slice(0, 300).map((tag) => {
-      const needTooltip = tag.length > 9;
-
-      return (
-        <Tooltip
-          key={tag}
-          label={tag}
-          isDisabled={!needTooltip}
-          hasArrow
-          bg="secondary"
-          color="white"
-        >
-          <Tag className={styles.tag} onClick={onClick} as={GridItem}>
-            <Text fontSize="lg" color="white">
-              {tag}
-            </Text>
-          </Tag>
-        </Tooltip>
-      );
-    });
-  }, [foundTags, isSearched, items, onClick]);
-
-  const component = useMemo(() => {
-    if (loading) return null;
-
-    return (
-      <Grid
-        templateColumns={isLg ? "repeat(6, 1fr)" : "repeat(15, 1fr)"}
-        columnGap="10px"
-        rowGap="10px"
-        className={cs({
-          [styles.containerTags]: true,
-          [styles.hideTags]: !isLg && !isOpen,
-          [styles.hideLgTags]: isLg && !isOpen,
-        })}
-      >
-        <SearchTagInput
-          isLg={isLg}
-          onSearchTag={onSearchTag}
-          value={searchText}
-          setter={setSearchText}
-        />
-        {tags}
-      </Grid>
+    const popularList = POPULAR_TAGS.filter(
+      (tag) => cleanItems.includes(tag) || items.length === 0
     );
-  }, [loading, isLg, isOpen, onSearchTag, searchText, tags]);
+    const otherList = cleanItems.filter((tag) => !popularSet.has(tag));
+
+    return { matches, popularList, otherList };
+  }, [items, normalizedQuery]);
+
+  const handleApply = () => {
+    onApplyTag?.(draftTag);
+  };
+
+  const renderSection = (title: string, list: string[]) => {
+    if (list.length === 0) return null;
+    return (
+      <div className={styles.section}>
+        <div className={styles.sectionTitle}>{title}</div>
+        <div className={styles.chips}>
+          {list.map((tag) => {
+            const isActive = draftTag === tag;
+            return (
+              <button
+                key={tag}
+                type="button"
+                className={
+                  isActive ? `${styles.chip} ${styles.chipActive}` : styles.chip
+                }
+                aria-pressed={isActive}
+                onClick={() => setDraftTag((prev) => (prev === tag ? "" : tag))}
+              >
+                #{tag}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
 
   return (
-    <div
-      id="tag-focus"
-      className={cs({ [styles.container]: true, [styles.marginRight]: isLg })}
-    >
-      {component}
-      {!loading && (
-        <Button colorScheme="blue" variant="ghost" onClick={onToggle}>
-          <Text fontSize="lg">
-            {isOpen ? "View less tags" : "Show more tags"}
-          </Text>
-        </Button>
-      )}
-      {(isSelectedTag || isSearched) && (
-        <Button variant="ghost" onClick={handleCleanFilter}>
-          <Text fontSize="lg">clean filter</Text>
-        </Button>
-      )}
+    <div className={styles.palette}>
+      <div className={styles.searchBar}>
+        <TbSearch className={styles.searchIcon} size={18} aria-hidden="true" />
+        <input
+          ref={inputRef}
+          className={styles.input}
+          placeholder="Busca etiquetas, personas o fotos"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              handleApply();
+            }
+          }}
+        />
+        <button
+          type="button"
+          className={styles.escBadge}
+          onClick={onClose}
+          aria-label="Cerrar búsqueda"
+        >
+          esc
+        </button>
+      </div>
+
+      <div className={styles.results}>
+        {loading ? (
+          <div className={styles.loaderWrap}>
+            <Loader />
+          </div>
+        ) : normalizedQuery ? (
+          matches.length > 0 ? (
+            renderSection("Resultados", matches)
+          ) : (
+            <div className={styles.empty}>
+              Sin coincidencias. Prueba otra palabra.
+            </div>
+          )
+        ) : (
+          <>
+            {renderSection("Populares", popularList)}
+            {renderSection("Todas", otherList)}
+          </>
+        )}
+      </div>
+
+      <div className={styles.footer}>
+        <span className={styles.status}>
+          {draftTag ? `#${draftTag} seleccionada` : "↵ para aplicar"}
+        </span>
+        <button
+          type="button"
+          className={styles.clearBtn}
+          onClick={() => {
+            setDraftTag("");
+            setQuery("");
+          }}
+        >
+          Limpiar
+        </button>
+        <button
+          type="button"
+          className={styles.applyBtn}
+          onClick={handleApply}
+        >
+          Aplicar
+        </button>
+      </div>
     </div>
   );
 }

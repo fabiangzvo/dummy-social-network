@@ -45,7 +45,7 @@ function Home() {
       if (data.length > 0) {
         try {
           const { counts, likedIds, savedIds } = await getBatchPostLikes(
-            data.map((p) => p.id)
+            data.map((p) => p.id),
           );
           const likedSet = new Set(likedIds);
           const savedSet = new Set(savedIds);
@@ -64,30 +64,25 @@ function Home() {
 
       return { total, page: currentPage };
     },
-    [tag]
+    [tag],
   );
 
   const handleLikeChange = useCallback(
     (postId: string, dbLikes: number, likedByMe: boolean) => {
       setPosts((prev) =>
         prev.map((post) =>
-          post.id === postId ? { ...post, dbLikes, likedByMe } : post
-        )
+          post.id === postId ? { ...post, dbLikes, likedByMe } : post,
+        ),
       );
     },
-    []
+    [],
   );
 
-  const handleSaveChange = useCallback(
-    (postId: string, savedByMe: boolean) => {
-      setPosts((prev) =>
-        prev.map((post) =>
-          post.id === postId ? { ...post, savedByMe } : post
-        )
-      );
-    },
-    []
-  );
+  const handleSaveChange = useCallback((postId: string, savedByMe: boolean) => {
+    setPosts((prev) =>
+      prev.map((post) => (post.id === postId ? { ...post, savedByMe } : post)),
+    );
+  }, []);
 
   const { ref, loading, reset } = useDataFetch({ fetchData });
 
@@ -115,39 +110,32 @@ function Home() {
     setPosts([]);
   }, [reset]);
 
-  const handleClick = useCallback<React.MouseEventHandler<HTMLSpanElement>>(
-    (event) => {
-      event.preventDefault();
-      const value = event.currentTarget.innerText;
-
-      if (value === "clean filter") {
+  const handleApplyTag = useCallback(
+    (nextTag: string) => {
+      if (!nextTag) {
         clearTag();
-        onClose();
-        return;
+      } else {
+        setTag(nextTag);
       }
-
-      setTag(value);
       onClose();
     },
-    [clearTag, onClose]
+    [clearTag, onClose],
   );
 
   return (
     <main className={`${styles.main} ${poppins.className}`}>
       <header className={styles.topBar}>
         <h1 className={styles.title}>Explorar</h1>
-        <p className={styles.subtitle}>
-          Para ti · <span className={styles.subtitleActive}>Siguiendo</span>
-        </p>
 
         <div className={styles.searchActions}>
           <button
             type="button"
             className={
-              tag ? `${styles.searchBtn} ${styles.searchBtnActive}` : styles.searchBtn
+              tag
+                ? `${styles.searchBtn} ${styles.searchBtnActive}`
+                : styles.searchBtn
             }
-            onClick={onOpen}
-          >
+            onClick={onOpen}>
             {tag ? (
               <>
                 <TbFilter size={15} aria-hidden="true" />
@@ -167,8 +155,7 @@ function Home() {
               type="button"
               className={styles.clearBtn}
               aria-label="Quitar filtros"
-              onClick={clearTag}
-            >
+              onClick={clearTag}>
               <TbX size={15} aria-hidden="true" />
             </button>
           )}
@@ -183,10 +170,19 @@ function Home() {
         onSaveChange={handleSaveChange}
       />
 
-      <Modal isOpen={isOpen} onClose={onClose} size="3xl">
-        <div className={styles.filterModal}>
-          <Tags isSelectedTag={!!tag} onClick={handleClick} />
-        </div>
+      <Modal
+        isOpen={isOpen}
+        onClose={onClose}
+        size="md"
+        hideCloseButton
+        modalContentId={`${styles.paletteModal} ${poppins.className}`}
+        bodyId={styles.paletteBody}>
+        <Tags
+          isSelectedTag={!!tag}
+          selectedTag={tag}
+          onApplyTag={handleApplyTag}
+          onClose={onClose}
+        />
       </Modal>
     </main>
   );

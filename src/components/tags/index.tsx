@@ -7,12 +7,21 @@ import ListOfTags from "@components/listOfTags";
 import style from "./style.module.css";
 
 interface TagsProps {
-  onClick: MouseEventHandler<HTMLElement>;
+  onClick?: MouseEventHandler<HTMLElement>;
   isSelectedTag?: boolean;
+  selectedTag?: string;
+  onApplyTag?: (tag: string) => void;
+  onClose?: () => void;
 }
 
 function Tags(props: TagsProps) {
-  const { onClick, isSelectedTag = false } = props;
+  const {
+    onClick,
+    isSelectedTag = false,
+    selectedTag = "",
+    onApplyTag,
+    onClose,
+  } = props;
 
   const [tags, setTags] = useState([] as string[]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -22,23 +31,17 @@ function Tags(props: TagsProps) {
       setLoading(true);
       const { data } = await getTags({});
 
-      const regex = new RegExp(/null|^(\s|\t|\()\1*/g);
+      const cleanTagRegex = /^[\p{Script=Latin}0-9_\s-]{2,30}$/u;
 
       const listOfTags = data.reduce(
         (tagList: Array<string>, currentValue: string) => {
-          const isEmpty =
-            !currentValue ||
-            regex.exec(currentValue) ||
-            currentValue?.match(/#|\/|[0-9]/g) ||
-            currentValue.length <= 3;
-
-          if (isEmpty) return tagList;
-
-          const tag = currentValue.replaceAll(/[\s]{2,}/g, "");
+          const tag =
+            typeof currentValue === "string" ? currentValue.trim() : "";
+          if (!tag || !cleanTagRegex.test(tag)) return tagList;
 
           return [...tagList, tag];
         },
-        []
+        [],
       );
 
       setTags(listOfTags);
@@ -56,6 +59,9 @@ function Tags(props: TagsProps) {
         loading={loading}
         onClick={onClick}
         isSelectedTag={isSelectedTag}
+        selectedTag={selectedTag}
+        onApplyTag={onApplyTag}
+        onClose={onClose}
       />
     </Box>
   );
