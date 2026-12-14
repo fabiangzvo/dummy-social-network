@@ -1,8 +1,9 @@
 import { FormEvent, useCallback, useState } from "react";
 import ImageComponent from "next/image";
+import { useRouter } from "next/router";
 import { Poppins } from "next/font/google";
 import moment from "moment";
-import { Avatar, useDisclosure, useToast } from "@chakra-ui/react";
+import { Avatar, useToast } from "@chakra-ui/react";
 import {
   TbArrowUp,
   TbBookmark,
@@ -23,7 +24,6 @@ import {
 import useDataFetch from "@hooks/useDataFetch";
 import { FetchDataInterface } from "@/types/Paginate";
 import { CommentList } from "@/types/Comments";
-import UserInfo from "@components/userInfo";
 import Loader from "@components/loader";
 
 import styles from "./style.module.css";
@@ -72,6 +72,7 @@ function Comments(props: CommentsProps) {
     onSaveChange,
   } = props;
 
+  const router = useRouter();
   const [comments, setComments] = useState([] as CommentList);
   const [liked, setLiked] = useState(initialLiked);
   const [saved, setSaved] = useState(initialSaved);
@@ -80,11 +81,6 @@ function Comments(props: CommentsProps) {
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const toast = useToast();
-  const {
-    isOpen: isUserOpen,
-    onOpen: onUserOpen,
-    onClose: onUserClose,
-  } = useDisclosure();
 
   const handleToggleLike = useCallback(async () => {
     const next = !liked;
@@ -214,7 +210,14 @@ function Comments(props: CommentsProps) {
               <button
                 type="button"
                 className={styles.authorTrigger}
-                onClick={ownerId ? onUserOpen : undefined}
+                onClick={
+                  ownerId
+                    ? () => {
+                        onClose();
+                        router.push(`/profile/${ownerId}`);
+                      }
+                    : undefined
+                }
               >
                 <Avatar size="sm" name={name} src={photo} />
                 <div className={styles.authorMeta}>
@@ -335,10 +338,6 @@ function Comments(props: CommentsProps) {
           </aside>
         </div>
       </Modal>
-
-      {ownerId && (
-        <UserInfo isOpen={isUserOpen} onClose={onUserClose} userId={ownerId} />
-      )}
     </>
   );
 }

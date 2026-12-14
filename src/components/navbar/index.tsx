@@ -1,3 +1,4 @@
+import { useRouter } from "next/router";
 import { TbBell, TbCompass, TbHome, TbSquarePlus } from "react-icons/tb";
 
 import UserOptions from "@components/userOptions";
@@ -5,14 +6,28 @@ import UserOptions from "@components/userOptions";
 import styles from "./style.module.css";
 
 function Navbar() {
+  const router = useRouter();
+
+  const goHome = () => {
+    if (router.pathname === "/") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      router.push("/");
+    }
+  };
+
   return (
     <aside className={styles.rail} aria-label="Navegación principal">
       <nav className={styles.navIcons}>
         <button
           type="button"
-          className={`${styles.navBtn} ${styles.navBtnActive}`}
+          className={
+            router.pathname === "/"
+              ? `${styles.navBtn} ${styles.navBtnActive}`
+              : styles.navBtn
+          }
           aria-label="Inicio"
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          onClick={goHome}
         >
           <TbHome size={20} aria-hidden="true" />
         </button>
@@ -20,7 +35,7 @@ function Navbar() {
           type="button"
           className={styles.navBtn}
           aria-label="Explorar"
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          onClick={goHome}
         >
           <TbCompass size={20} aria-hidden="true" />
         </button>

@@ -1,4 +1,5 @@
 import { useContext, useCallback, useMemo } from "react";
+import { useRouter } from "next/router";
 import { Poppins } from "next/font/google";
 import {
   Menu,
@@ -31,6 +32,7 @@ interface UserOptionsProps {
 }
 
 function UserOptions({ compact = false }: UserOptionsProps) {
+  const router = useRouter();
   const { user } = useContext(UserInfoContext);
   const { logout } = useContext(AuthContext);
   const { colorMode } = useColorMode();
@@ -78,13 +80,16 @@ function UserOptions({ compact = false }: UserOptionsProps) {
       </MenuButton>
 
       <MenuList className={`${styles.menuList} ${poppins.className}`}>
-        <div className={styles.profileHeader}>
+        <MenuItem
+          onClick={() => router.push("/profile/me")}
+          className={styles.profileHeader}
+        >
           <Avatar size="sm" src={picture} name={user?.name} />
           <div className={styles.profileMeta}>
             <div className={styles.profileName}>{user?.name || "Usuario"}</div>
             {user?.email && <div className={styles.profileEmail}>{user.email}</div>}
           </div>
-        </div>
+        </MenuItem>
 
         <div className={styles.divider} />
 

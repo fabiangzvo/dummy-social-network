@@ -54,10 +54,23 @@
 }
 
 .profileHeader {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px 10px;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 8px 10px 10px !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  transition: background-color 0.15s ease !important;
+}
+
+.profileHeader:hover,
+.profileHeader:focus {
+  background-color: rgb(255 255 255 / 0.06) !important;
+}
+
+:global(html[data-theme="light"]) .profileHeader:hover,
+:global(html[data-theme="light"]) .profileHeader:focus {
+  background-color: rgb(0 0 0 / 0.05) !important;
 }
 
 .profileMeta {

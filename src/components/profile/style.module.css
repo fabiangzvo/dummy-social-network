@@ -1,0 +1,64 @@
+.page {
+  --prof-bg: #0f0f11;
+  --prof-line: #2a2a2e;
+  --prof-fg: #f2f0ea;
+  --prof-muted: #8e8c86;
+  --prof-pill: #c9c7c0;
+  --prof-accent: #ff5a4e;
+
+  inline-size: 100%;
+  min-block-size: 100dvh;
+  background-color: var(--prof-bg);
+  color: var(--prof-fg);
+}
+
+:global(html[data-theme="light"]) .page {
+  --prof-bg: var(--background);
+  --prof-line: #e5e3dc;
+  --prof-fg: var(--text);
+  --prof-muted: var(--paragraph);
+  --prof-pill: var(--text);
+}
+
+.cover {
+  height: 136px;
+  background: linear-gradient(135deg, #5b4636 0%, #3b2d23 100%);
+  position: relative;
+}
+
+.avatar {
+  position: relative;
+  z-index: 1;
+  margin-top: -48px;
+  box-shadow: 0 0 0 5px var(--prof-bg);
+}
+
+.name {
+  font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  margin-top: 14px;
+}
+
+.email {
+  font-size: 0.8125rem;
+  color: var(--prof-muted);
+  margin-top: 6px;
+}
+
+.statValue {
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.statLabel {
+  font-size: 0.75rem;
+  color: var(--prof-muted);
+}
+
+.emptyTags {
+  font-size: 0.875rem;
+  color: var(--prof-muted);
+  padding-block: 1rem;
+}

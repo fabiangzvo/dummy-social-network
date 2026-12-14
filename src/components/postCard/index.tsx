@@ -1,5 +1,6 @@
 import { memo, useCallback, useMemo } from "react";
 import Image from "next/image";
+import { useRouter } from "next/router";
 import { FaHeart, FaRegHeart } from "react-icons/fa";
 import moment from "moment";
 import { Avatar, useDisclosure } from "@chakra-ui/react";
@@ -7,7 +8,6 @@ import cs from "classnames";
 
 import { Post } from "@/types/Post";
 import Comments from "@components/comments";
-import UserInfo from "@components/userInfo";
 
 import styles from "./style.module.css";
 
@@ -51,12 +51,8 @@ function PostCard(props: PostCardProps) {
     [id, onSaveChange]
   );
 
+  const router = useRouter();
   const { isOpen, onToggle, onClose } = useDisclosure();
-  const {
-    isOpen: isUserOpen,
-    onOpen: onUserOpen,
-    onClose: onUserClose,
-  } = useDisclosure();
 
   const fullName = useMemo(
     () => `${owner.firstName} ${owner.lastName}`,
@@ -92,7 +88,7 @@ function PostCard(props: PostCardProps) {
             className={styles.authorButton}
             onClick={(e) => {
               e.stopPropagation();
-              onUserOpen();
+              router.push(`/profile/${owner.id}`);
             }}
           >
             <Avatar size="xs" name={fullName} src={owner.picture} />
@@ -129,9 +125,6 @@ function PostCard(props: PostCardProps) {
           onLikeChange={handleLikeChange}
           onSaveChange={handleSaveChange}
         />
-      )}
-      {isUserOpen && (
-        <UserInfo isOpen={isUserOpen} onClose={onUserClose} userId={owner.id} />
       )}
     </>
   );

@@ -18,13 +18,7 @@ interface ListOfTagsProps {
 }
 
 function ListOfTags(props: ListOfTagsProps): JSX.Element {
-  const {
-    items,
-    loading,
-    selectedTag = "",
-    onApplyTag,
-    onClose,
-  } = props;
+  const { items, loading, selectedTag = "", onApplyTag, onClose } = props;
 
   const [query, setQuery] = useState("");
   const [draftTag, setDraftTag] = useState(selectedTag);
@@ -48,7 +42,7 @@ function ListOfTags(props: ListOfTagsProps): JSX.Element {
       : [];
 
     const popularList = POPULAR_TAGS.filter(
-      (tag) => items.includes(tag) || items.length === 0
+      (tag) => items.includes(tag) || items.length === 0,
     );
     const otherList = items.filter((tag) => !popularSet.has(tag));
 
@@ -75,8 +69,9 @@ function ListOfTags(props: ListOfTagsProps): JSX.Element {
                   isActive ? `${styles.chip} ${styles.chipActive}` : styles.chip
                 }
                 aria-pressed={isActive}
-                onClick={() => setDraftTag((prev) => (prev === tag ? "" : tag))}
-              >
+                onClick={() =>
+                  setDraftTag((prev) => (prev === tag ? "" : tag))
+                }>
                 #{tag}
               </button>
             );
@@ -93,7 +88,7 @@ function ListOfTags(props: ListOfTagsProps): JSX.Element {
         <input
           ref={inputRef}
           className={styles.input}
-          placeholder="Busca etiquetas, personas o fotos"
+          placeholder="Busca etiquetas"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -107,8 +102,7 @@ function ListOfTags(props: ListOfTagsProps): JSX.Element {
           type="button"
           className={styles.escBadge}
           onClick={onClose}
-          aria-label="Cerrar búsqueda"
-        >
+          aria-label="Cerrar búsqueda">
           esc
         </button>
       </div>
@@ -144,15 +138,10 @@ function ListOfTags(props: ListOfTagsProps): JSX.Element {
           onClick={() => {
             setDraftTag("");
             setQuery("");
-          }}
-        >
+          }}>
           Limpiar
         </button>
-        <button
-          type="button"
-          className={styles.applyBtn}
-          onClick={handleApply}
-        >
+        <button type="button" className={styles.applyBtn} onClick={handleApply}>
           Aplicar
         </button>
       </div>
