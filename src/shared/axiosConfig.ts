@@ -7,6 +7,10 @@ function getResponse(response: AxiosResponse) {
 function rejectResponse(error: AxiosError): AxiosError {
   const { message, response: { status = 500 } = {} } = error;
 
+  if (status === 401 && typeof window !== "undefined") {
+    window.dispatchEvent(new Event("auth:unauthorized"));
+  }
+
   const messageError = { status, message } as AxiosError;
 
   if (!status && !message)

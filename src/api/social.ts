@@ -19,6 +19,16 @@ socialApi.interceptors.request.use((config) => {
   return config;
 });
 
+socialApi.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error?.response?.status === 401 && typeof window !== "undefined") {
+      window.dispatchEvent(new Event("auth:unauthorized"));
+    }
+    return Promise.reject(error);
+  }
+);
+
 export interface PostStats {
   postId: string;
   likes: number;
