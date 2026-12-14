@@ -1,23 +1,28 @@
 import { useCallback, useEffect, useState } from "react";
-import { Albert_Sans } from "next/font/google";
+import { Poppins } from "next/font/google";
+import { useDisclosure } from "@chakra-ui/react";
+import { TbFilter, TbSearch, TbX } from "react-icons/tb";
 
 import { getPosts, getPostsByTag } from "@api/post";
 import { getBatchPostLikes } from "@api/social";
 import { Post } from "@/types/Post";
-import { FetchDataInterface } from "@/types/Paginate";
+import { FetchDataInterface, PaginateApiResponse } from "@/types/Paginate";
 import useDataFetch from "@hooks/useDataFetch";
 import Tags from "@components/tags";
+import Modal from "@components/modal";
 import ListOfPosts from "@components/listOfPosts";
-import { PaginateApiResponse } from "@/types/Paginate";
 
-const AlbertSans = Albert_Sans({
+import styles from "./style.module.css";
+
+const poppins = Poppins({
   subsets: ["latin"],
-  variable: "--albert-sans",
+  weight: ["400", "500", "700"],
 });
 
 function Home() {
   const [posts, setPosts] = useState([] as Post[]);
   const [tag, setTag] = useState("");
+  const { isOpen, onOpen, onClose } = useDisclosure();
 
   const fetchData = useCallback(
     async ({ page }: FetchDataInterface) => {
@@ -94,10 +99,21 @@ function Home() {
   }, [tag, reset]);
 
   useEffect(() => {
-    if (posts.length > 0) {
-      document.getElementById("tag-focus")?.focus;
-    }
-  }, [posts.length]);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        onOpen();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onOpen]);
+
+  const clearTag = useCallback(() => {
+    setTag("");
+    reset();
+    setPosts([]);
+  }, [reset]);
 
   const handleClick = useCallback<React.MouseEventHandler<HTMLSpanElement>>(
     (event) => {
@@ -105,21 +121,60 @@ function Home() {
       const value = event.currentTarget.innerText;
 
       if (value === "clean filter") {
-        setTag("");
-        reset();
-        setPosts([]);
-
+        clearTag();
+        onClose();
         return;
       }
 
       setTag(value);
+      onClose();
     },
-    [reset]
+    [clearTag, onClose]
   );
 
   return (
-    <main id="main" className={AlbertSans.className}>
-      <Tags isSelectedTag={!!tag} onClick={handleClick} />
+    <main className={`${styles.main} ${poppins.className}`}>
+      <header className={styles.topBar}>
+        <h1 className={styles.title}>Explorar</h1>
+        <p className={styles.subtitle}>
+          Para ti · <span className={styles.subtitleActive}>Siguiendo</span>
+        </p>
+
+        <div className={styles.searchActions}>
+          <button
+            type="button"
+            className={
+              tag ? `${styles.searchBtn} ${styles.searchBtnActive}` : styles.searchBtn
+            }
+            onClick={onOpen}
+          >
+            {tag ? (
+              <>
+                <TbFilter size={15} aria-hidden="true" />
+                <span>#{tag}</span>
+              </>
+            ) : (
+              <>
+                <TbSearch size={15} aria-hidden="true" />
+                <span>Buscar o filtrar</span>
+                <kbd className={styles.kbd}>⌘K</kbd>
+              </>
+            )}
+          </button>
+
+          {tag && (
+            <button
+              type="button"
+              className={styles.clearBtn}
+              aria-label="Quitar filtros"
+              onClick={clearTag}
+            >
+              <TbX size={15} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </header>
+
       <ListOfPosts
         items={posts}
         loading={loading}
@@ -127,6 +182,12 @@ function Home() {
         onLikeChange={handleLikeChange}
         onSaveChange={handleSaveChange}
       />
+
+      <Modal isOpen={isOpen} onClose={onClose} size="3xl">
+        <div className={styles.filterModal}>
+          <Tags isSelectedTag={!!tag} onClick={handleClick} />
+        </div>
+      </Modal>
     </main>
   );
 }

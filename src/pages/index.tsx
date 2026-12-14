@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import UserHome from "@components/home";
 import { AuthContext } from "@context/AuthContext";
 import Navbar from "@components/navbar";
-import Footer from "@components/footer";
 
 const Login = dynamic(() => import("@components/login"), { ssr: false });
 
@@ -18,7 +17,9 @@ export default function Home() {
     return (
       <>
         <Navbar />
-        <UserHome />
+        <div className="app-shell">
+          <UserHome />
+        </div>
       </>
     );
   }, [isAuthenticated]);

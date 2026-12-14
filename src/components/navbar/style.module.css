@@ -1,26 +1,99 @@
-.container {
-  width: 100%;
-  height: 80px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+.rail {
+  --rail-bg: #0f0f11;
+  --rail-line: #2a2a2e;
+  --rail-fg: #f2f0ea;
+  --rail-muted: #8e8c86;
+  --rail-accent: #ff5a4e;
+
   position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 56px;
   z-index: 1000;
-  border-bottom: 1px solid var(--paragraph);
-    background-color: var(--background);
+  background-color: var(--rail-bg);
+  border-inline-end: 1px solid var(--rail-line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: 18px;
+  gap: 18px;
 }
 
-.item {
-  height: 100%;
-  display: flex;
-  align-items: center;
-  margin-left: 2em;
+:global(html[data-theme="light"]) .rail {
+  --rail-bg: var(--background);
+  --rail-line: #e5e3dc;
+  --rail-fg: var(--text);
+  --rail-muted: var(--paragraph);
 }
 
-.rightContent {
-  height: 100%;
+.brandDot {
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 50%;
+  background-color: var(--rail-accent);
+  flex-shrink: 0;
+}
+
+.navIcons {
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column;
   align-items: center;
-  margin-right: 1em;
+  gap: 14px;
+}
+
+.navBtn {
+  background: transparent;
+  border: none;
+  padding: 6px;
+  border-radius: 10px;
+  color: var(--rail-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.navBtn:hover {
+  color: var(--rail-fg);
+  background-color: rgb(255 255 255 / 0.06);
+}
+
+:global(html[data-theme="light"]) .navBtn:hover {
+  background-color: rgb(0 0 0 / 0.05);
+}
+
+.navBtnActive {
+  color: var(--rail-fg);
+}
+
+.railBottom {
+  margin-block-start: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .rail {
+    inset-block-end: auto;
+    inset-inline-end: 0;
+    inline-size: 100%;
+    block-size: 52px;
+    flex-direction: row;
+    padding-block: 0;
+    padding-inline: 14px;
+    border-inline-end: none;
+    border-block-end: 1px solid var(--rail-line);
+  }
+
+  .navIcons {
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .railBottom {
+    margin-block-start: 0;
+    margin-inline-start: auto;
+  }
 }

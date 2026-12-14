@@ -19,7 +19,11 @@ import { useMediaQuery } from "@hooks/useMediaQuery";
 
 import styles from "./style.module.css";
 
-function UserOptions() {
+interface UserOptionsProps {
+  compact?: boolean;
+}
+
+function UserOptions({ compact = false }: UserOptionsProps) {
   const { user } = useContext(UserInfoContext);
   const { logout } = useContext(AuthContext);
 
@@ -51,17 +55,21 @@ function UserOptions() {
 
   return (
     <Menu>
-      <MenuButton as={"button"}>
-        <div className={styles.container}>
-          {!isLg && element}
-          &emsp;
-          <Avatar src={picture} name={user?.name} />
-          &emsp;
-          <HiChevronDown size="2em" />
-        </div>
+      <MenuButton as={"button"} aria-label="Opciones de usuario">
+        {compact ? (
+          <Avatar size="sm" src={picture} name={user?.name} />
+        ) : (
+          <div className={styles.container}>
+            {!isLg && element}
+            &emsp;
+            <Avatar src={picture} name={user?.name} />
+            &emsp;
+            <HiChevronDown size="2em" />
+          </div>
+        )}
       </MenuButton>
       <MenuList>
-        {isLg && <div>{element}</div>}
+        {(isLg || compact) && <div>{element}</div>}
         <div className={styles.themeContainer}>
           <span>Mode:&nbsp;</span>
           <SwitchTheme />
