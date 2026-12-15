@@ -1,5 +1,6 @@
+import { useCallback, useMemo } from "react";
 import { useRouter } from "next/router";
-import { useDisclosure } from "@chakra-ui/react";
+import { Tooltip, useDisclosure } from "@chakra-ui/react";
 import { TbBell, TbCompass, TbHome, TbSquarePlus } from "react-icons/tb";
 
 import UserOptions from "@components/userOptions";
@@ -7,57 +8,72 @@ import CreatePostModal from "@components/createPostModal";
 
 import styles from "./style.module.css";
 
+const TOOLTIP_PROPS = {
+  placement: "right" as const,
+  hasArrow: true,
+  openDelay: 200,
+  gutter: 12,
+  borderRadius: "md",
+  px: "10px",
+  py: "5px",
+  fontSize: "xs",
+  fontWeight: 500,
+};
+
 function Navbar() {
   const router = useRouter();
   const { isOpen, onOpen, onClose } = useDisclosure();
 
-  const goHome = () => {
+  const goHome = useCallback(() => {
     if (router.pathname === "/") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
       router.push("/");
     }
-  };
+  }, [router]);
 
-  return (
-    <aside className={styles.rail} aria-label="Navegación principal">
-      <nav className={styles.navIcons}>
+  const renderedNavItems = useMemo(() => {
+    const navItems = [
+      {
+        label: "Inicio",
+        icon: TbHome,
+        active: router.pathname === "/",
+        onClick: goHome,
+      },
+      {
+        label: "Explorar",
+        icon: TbCompass,
+        onClick: goHome,
+      },
+      {
+        label: "Crear publicación",
+        icon: TbSquarePlus,
+        onClick: onOpen,
+      },
+      {
+        label: "Notificaciones",
+        icon: TbBell,
+      },
+    ];
+
+    return navItems.map(({ label, icon: Icon, active, onClick }) => (
+      <Tooltip key={label} label={label} {...TOOLTIP_PROPS}>
         <button
           type="button"
           className={
-            router.pathname === "/"
-              ? `${styles.navBtn} ${styles.navBtnActive}`
-              : styles.navBtn
+            active ? `${styles.navBtn} ${styles.navBtnActive}` : styles.navBtn
           }
-          aria-label="Inicio"
-          onClick={goHome}
-        >
-          <TbHome size={20} aria-hidden="true" />
+          aria-label={label}
+          onClick={onClick}>
+          <Icon size={20} aria-hidden="true" />
         </button>
-        <button
-          type="button"
-          className={styles.navBtn}
-          aria-label="Explorar"
-          onClick={goHome}
-        >
-          <TbCompass size={20} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className={styles.navBtn}
-          aria-label="Crear publicación"
-          onClick={onOpen}
-        >
-          <TbSquarePlus size={20} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className={styles.navBtn}
-          aria-label="Notificaciones"
-        >
-          <TbBell size={20} aria-hidden="true" />
-        </button>
-      </nav>
+      </Tooltip>
+    ));
+  }, [router.pathname, goHome, onOpen]);
+
+  return (
+    <aside className={styles.rail} aria-label="Navegación principal">
+      <nav className={styles.navIcons}>{renderedNavItems}</nav>
 
       <div className={styles.railBottom}>
         <UserOptions compact />

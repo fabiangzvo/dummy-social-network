@@ -7,6 +7,7 @@ import {
   MenuList,
   MenuItem,
   Avatar,
+  Tooltip,
   useColorMode,
 } from "@chakra-ui/react";
 import { HiChevronDown } from "react-icons/hi";
@@ -58,60 +59,82 @@ function UserOptions({ compact = false }: UserOptionsProps) {
 
   return (
     <Menu placement={compact ? "right-end" : "bottom-end"} offset={[0, 10]}>
-      <MenuButton as="button" className={styles.trigger} aria-label="Opciones de usuario">
-        {compact ? (
-          <Avatar size="sm" src={picture} name={user?.name} />
-        ) : (
-          <div className={styles.container}>
-            {!isLg && (
-              <div className={styles.content}>
-                <Text className={styles.name} fontSize="xl">
-                  {user?.name}
-                </Text>
-                <Text fontSize="md">{user?.email}</Text>
+      {({ isOpen }) => (
+        <>
+          <Tooltip
+            label={user?.name || "Mi cuenta"}
+            placement="right"
+            hasArrow
+            openDelay={200}
+            gutter={12}
+            borderRadius="md"
+            px="10px"
+            py="5px"
+            fontSize="xs"
+            fontWeight={500}
+            isDisabled={!compact || isOpen}
+          >
+            <MenuButton
+              as="button"
+              className={styles.trigger}
+              aria-label="Opciones de usuario"
+            >
+              {compact ? (
+                <Avatar size="sm" src={picture} name={user?.name} />
+              ) : (
+                <div className={styles.container}>
+                  {!isLg && (
+                    <div className={styles.content}>
+                      <Text className={styles.name} fontSize="xl">
+                        {user?.name}
+                      </Text>
+                      <Text fontSize="md">{user?.email}</Text>
+                    </div>
+                  )}
+                  &emsp;
+                  <Avatar src={picture} name={user?.name} />
+                  &emsp;
+                  <HiChevronDown size="2em" />
+                </div>
+              )}
+            </MenuButton>
+          </Tooltip>
+
+          <MenuList className={`${styles.menuList} ${poppins.className}`}>
+            <MenuItem
+              onClick={() => router.push("/profile/me")}
+              className={styles.profileHeader}
+            >
+              <Avatar size="sm" src={picture} name={user?.name} />
+              <div className={styles.profileMeta}>
+                <div className={styles.profileName}>{user?.name || "Usuario"}</div>
+                {user?.email && <div className={styles.profileEmail}>{user.email}</div>}
               </div>
-            )}
-            &emsp;
-            <Avatar src={picture} name={user?.name} />
-            &emsp;
-            <HiChevronDown size="2em" />
-          </div>
-        )}
-      </MenuButton>
+            </MenuItem>
 
-      <MenuList className={`${styles.menuList} ${poppins.className}`}>
-        <MenuItem
-          onClick={() => router.push("/profile/me")}
-          className={styles.profileHeader}
-        >
-          <Avatar size="sm" src={picture} name={user?.name} />
-          <div className={styles.profileMeta}>
-            <div className={styles.profileName}>{user?.name || "Usuario"}</div>
-            {user?.email && <div className={styles.profileEmail}>{user.email}</div>}
-          </div>
-        </MenuItem>
+            <div className={styles.divider} />
 
-        <div className={styles.divider} />
+            <div className={styles.themeRow}>
+              <span className={styles.themeLabel}>
+                {isDark ? (
+                  <TbMoon size={16} aria-hidden="true" />
+                ) : (
+                  <TbSun size={16} aria-hidden="true" />
+                )}
+                <span>{isDark ? "Modo oscuro" : "Modo claro"}</span>
+              </span>
+              <SwitchTheme />
+            </div>
 
-        <div className={styles.themeRow}>
-          <span className={styles.themeLabel}>
-            {isDark ? (
-              <TbMoon size={16} aria-hidden="true" />
-            ) : (
-              <TbSun size={16} aria-hidden="true" />
-            )}
-            <span>{isDark ? "Modo oscuro" : "Modo claro"}</span>
-          </span>
-          <SwitchTheme />
-        </div>
+            <div className={styles.divider} />
 
-        <div className={styles.divider} />
-
-        <MenuItem onClick={handleClick} className={styles.logoutItem}>
-          <TbLogout size={16} aria-hidden="true" />
-          <span>Cerrar sesión</span>
-        </MenuItem>
-      </MenuList>
+            <MenuItem onClick={handleClick} className={styles.logoutItem}>
+              <TbLogout size={16} aria-hidden="true" />
+              <span>Cerrar sesión</span>
+            </MenuItem>
+          </MenuList>
+        </>
+      )}
     </Menu>
   );
 }
