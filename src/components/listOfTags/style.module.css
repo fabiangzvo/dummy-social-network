@@ -145,22 +145,12 @@
   flex: 1;
 }
 
-.clearBtn,
 .applyBtn {
   height: 32px;
-  padding: 0 14px;
+  padding: 0 16px;
   font-size: 13px;
   border-radius: 9999px;
   cursor: pointer;
-}
-
-.clearBtn {
-  background: transparent;
-  border: 1px solid var(--pal-line);
-  color: var(--pal-fg);
-}
-
-.applyBtn {
   background-color: var(--pal-accent);
   border: 1px solid var(--pal-accent);
   color: #ffffff;
@@ -181,7 +171,6 @@
     padding: 10px 14px;
   }
 
-  .clearBtn,
   .applyBtn {
     min-height: 36px;
   }

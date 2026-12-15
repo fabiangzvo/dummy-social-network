@@ -132,15 +132,6 @@ function ListOfTags(props: ListOfTagsProps): JSX.Element {
         <span className={styles.status}>
           {draftTag ? `#${draftTag} seleccionada` : "↵ para aplicar"}
         </span>
-        <button
-          type="button"
-          className={styles.clearBtn}
-          onClick={() => {
-            setDraftTag("");
-            setQuery("");
-          }}>
-          Limpiar
-        </button>
         <button type="button" className={styles.applyBtn} onClick={handleApply}>
           Aplicar
         </button>

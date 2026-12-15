@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Poppins } from "next/font/google";
-import { useDisclosure } from "@chakra-ui/react";
+import {
+  Box,
+  Button,
+  Divider,
+  Flex,
+  IconButton,
+  Kbd,
+  Tag,
+  TagLabel,
+  useDisclosure,
+} from "@chakra-ui/react";
 import { TbFilter, TbSearch, TbX } from "react-icons/tb";
 
 import { getPosts, getPostsByTag } from "@api/post";
@@ -143,39 +153,102 @@ function Home() {
       <header className={styles.topBar}>
         <h1 className={styles.title}>Explorar</h1>
 
-        <div className={styles.searchActions}>
-          <button
-            type="button"
-            className={
-              tag
-                ? `${styles.searchBtn} ${styles.searchBtnActive}`
-                : styles.searchBtn
-            }
-            onClick={handleOpenSearch}>
-            {tag ? (
-              <>
-                <TbFilter size={15} aria-hidden="true" />
-                <span>#{tag}</span>
-              </>
-            ) : (
-              <>
-                <TbSearch size={15} aria-hidden="true" />
-                <span>Buscar o filtrar</span>
-                <kbd className={styles.kbd}>⌘K</kbd>
-              </>
-            )}
-          </button>
-
-          {tag && (
-            <button
+        <Flex ms="auto" align="center" gap="6px">
+          {tag ? (
+            <Tag
+              h="34px"
+              pl="12px"
+              pr="6px"
+              borderRadius="full"
+              border="1px solid rgba(255, 90, 78, 0.35)"
+              bg="rgba(255, 90, 78, 0.12)"
+              gap="6px"
+              transition="border-color 0.15s ease, background-color 0.15s ease"
+              _hover={{
+                borderColor: "rgba(255, 90, 78, 0.55)",
+                bg: "rgba(255, 90, 78, 0.16)",
+              }}
+            >
+              <Button
+                type="button"
+                variant="unstyled"
+                h="auto"
+                minW="auto"
+                display="inline-flex"
+                alignItems="center"
+                gap="4px"
+                fontSize="0.8125rem"
+                fontWeight={500}
+                color="var(--home-fg)"
+                onClick={handleOpenSearch}
+                title="Cambiar etiqueta"
+              >
+                <Box as={TbFilter} boxSize="14px" color="#ff5a4e" aria-hidden="true" />
+                <Box as="span" color="#ff5a4e">
+                  #
+                </Box>
+                <TagLabel color="var(--home-fg)">{tag}</TagLabel>
+              </Button>
+              <Divider
+                orientation="vertical"
+                h="14px"
+                borderColor="rgba(255, 90, 78, 0.28)"
+                mx="2px"
+              />
+              <IconButton
+                type="button"
+                aria-label="Quitar filtro"
+                icon={<TbX size={13} aria-hidden="true" />}
+                onClick={clearTag}
+                variant="ghost"
+                isRound
+                minW="22px"
+                w="22px"
+                h="22px"
+                p={0}
+                color="#ff5a4e"
+                _hover={{
+                  bg: "#ff5a4e",
+                  color: "#ffffff",
+                }}
+              />
+            </Tag>
+          ) : (
+            <Button
               type="button"
-              className={styles.clearBtn}
-              aria-label="Quitar filtros"
-              onClick={clearTag}>
-              <TbX size={15} aria-hidden="true" />
-            </button>
+              variant="outline"
+              h="34px"
+              px="12px"
+              borderRadius="full"
+              borderColor="var(--home-line)"
+              bg="transparent"
+              color="var(--home-muted)"
+              fontSize="0.8125rem"
+              fontWeight={400}
+              gap="8px"
+              onClick={handleOpenSearch}
+              _hover={{
+                bg: "transparent",
+                borderColor: "var(--home-muted)",
+                color: "var(--home-fg)",
+              }}
+            >
+              <TbSearch size={15} aria-hidden="true" />
+              <Box as="span">Buscar o filtrar</Box>
+              <Kbd
+                fontSize="0.6875rem"
+                borderColor="var(--home-line)"
+                bg="transparent"
+                color="inherit"
+                fontWeight={400}
+                px="5px"
+                py={0}
+              >
+                ⌘K
+              </Kbd>
+            </Button>
           )}
-        </div>
+        </Flex>
       </header>
 
       <ListOfPosts
