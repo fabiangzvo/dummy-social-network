@@ -58,8 +58,14 @@ export const getBatchPostLikes = (postIds: string[]) =>
     })
     .then((r) => r.data);
 
-export const likePost = (postId: string) => socialApi.post(`/posts/${postId}/like`).then((r) => r.data);
-export const unlikePost = (postId: string) => socialApi.delete(`/posts/${postId}/like`).then((r) => r.data);
+export const likePost = (postId: string) =>
+  socialApi
+    .post<{ postId: string; liked: boolean; likes?: number }>(`/posts/${postId}/like`)
+    .then((r) => r.data);
+export const unlikePost = (postId: string) =>
+  socialApi
+    .delete<{ postId: string; liked: boolean; likes?: number }>(`/posts/${postId}/like`)
+    .then((r) => r.data);
 
 export const savePost = (postId: string) => socialApi.post(`/posts/${postId}/save`).then((r) => r.data);
 export const unsavePost = (postId: string) => socialApi.delete(`/posts/${postId}/save`).then((r) => r.data);

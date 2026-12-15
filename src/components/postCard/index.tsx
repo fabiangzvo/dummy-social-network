@@ -13,10 +13,9 @@ import styles from "./style.module.css";
 
 interface PostCardProps extends Post {
   className?: string;
-  dbLikes?: number;
   likedByMe?: boolean;
   savedByMe?: boolean;
-  onLikeChange?: (postId: string, dbLikes: number, likedByMe: boolean) => void;
+  onLikeChange?: (postId: string, likes: number, likedByMe: boolean) => void;
   onSaveChange?: (postId: string, savedByMe: boolean) => void;
 }
 
@@ -30,7 +29,6 @@ function PostCard(props: PostCardProps) {
     tags,
     id,
     className,
-    dbLikes = 0,
     likedByMe = false,
     savedByMe = false,
     onLikeChange,
@@ -38,8 +36,8 @@ function PostCard(props: PostCardProps) {
   } = props;
 
   const handleLikeChange = useCallback(
-    (nextDbLikes: number, nextLiked: boolean) => {
-      onLikeChange?.(id, nextDbLikes, nextLiked);
+    (nextLikes: number, nextLiked: boolean) => {
+      onLikeChange?.(id, nextLikes, nextLiked);
     },
     [id, onLikeChange]
   );
@@ -101,7 +99,7 @@ function PostCard(props: PostCardProps) {
             ) : (
               <FaRegHeart aria-hidden="true" />
             )}
-            <span>{likes + dbLikes}</span>
+            <span>{likes}</span>
           </span>
         </div>
       </article>
@@ -118,7 +116,6 @@ function PostCard(props: PostCardProps) {
           publishedAt={publish}
           tags={tags}
           likes={likes}
-          initialDbLikes={dbLikes}
           initialLiked={likedByMe}
           initialSaved={savedByMe}
           ownerId={owner.id}

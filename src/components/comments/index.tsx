@@ -44,11 +44,10 @@ interface CommentsProps {
   publishedAt: string;
   tags?: string[];
   likes?: number;
-  initialDbLikes?: number;
   initialLiked?: boolean;
   initialSaved?: boolean;
   ownerId?: string;
-  onLikeChange?: (dbLikes: number, likedByMe: boolean) => void;
+  onLikeChange?: (likes: number, likedByMe: boolean) => void;
   onSaveChange?: (savedByMe: boolean) => void;
 }
 
@@ -64,7 +63,6 @@ function Comments(props: CommentsProps) {
     publishedAt,
     tags = [],
     likes = 0,
-    initialDbLikes = 0,
     initialLiked = false,
     initialSaved = false,
     ownerId = "",
@@ -76,7 +74,7 @@ function Comments(props: CommentsProps) {
   const [comments, setComments] = useState([] as CommentList);
   const [liked, setLiked] = useState(initialLiked);
   const [saved, setSaved] = useState(initialSaved);
-  const [dbLikes, setDbLikes] = useState(initialDbLikes);
+  const [likeCount, setLikeCount] = useState(likes);
   const [message, setMessage] = useState("");
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -84,21 +82,22 @@ function Comments(props: CommentsProps) {
 
   const handleToggleLike = useCallback(async () => {
     const next = !liked;
-    const nextDbLikes = Math.max(0, dbLikes + (next ? 1 : -1));
+    const prevCount = likeCount;
+    const optimisticCount = Math.max(0, prevCount + (next ? 1 : -1));
     setLiked(next);
-    setDbLikes(nextDbLikes);
-    onLikeChange?.(nextDbLikes, next);
+    setLikeCount(optimisticCount);
+    onLikeChange?.(optimisticCount, next);
 
     try {
-      if (next) {
-        await likePost(postId);
-      } else {
-        await unlikePost(postId);
+      const res = next ? await likePost(postId) : await unlikePost(postId);
+      if (typeof res?.likes === "number") {
+        setLikeCount(res.likes);
+        onLikeChange?.(res.likes, next);
       }
     } catch {
       setLiked(!next);
-      setDbLikes(dbLikes);
-      onLikeChange?.(dbLikes, !next);
+      setLikeCount(prevCount);
+      onLikeChange?.(prevCount, !next);
       toast({
         title: "No se pudo actualizar el me gusta",
         status: "error",
@@ -106,7 +105,7 @@ function Comments(props: CommentsProps) {
         isClosable: true,
       });
     }
-  }, [dbLikes, liked, onLikeChange, postId, toast]);
+  }, [likeCount, liked, onLikeChange, postId, toast]);
 
   const handleToggleSave = useCallback(async () => {
     const next = !saved;
@@ -255,7 +254,7 @@ function Comments(props: CommentsProps) {
                 ) : (
                   <TbHeart size={15} aria-hidden="true" />
                 )}
-                <span>{likes + dbLikes}</span>
+                <span>{likeCount}</span>
               </button>
 
               <button

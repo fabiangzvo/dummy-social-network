@@ -139,14 +139,13 @@ function Profile({ userId }: ProfileProps) {
       let enriched = data;
       if (data.length > 0) {
         try {
-          const { counts, likedIds, savedIds } = await getBatchPostLikes(
+          const { likedIds, savedIds } = await getBatchPostLikes(
             data.map((p) => p.id),
           );
           const likedSet = new Set(likedIds);
           const savedSet = new Set(savedIds);
           enriched = data.map((post) => ({
             ...post,
-            dbLikes: counts[post.id] ?? 0,
             likedByMe: likedSet.has(post.id),
             savedByMe: savedSet.has(post.id),
           }));
@@ -171,10 +170,10 @@ function Profile({ userId }: ProfileProps) {
   }, [resolvedUserId, reset]);
 
   const handleLikeChange = useCallback(
-    (postId: string, dbLikes: number, likedByMe: boolean) => {
+    (postId: string, likes: number, likedByMe: boolean) => {
       const updateLike = (list: Post[]) =>
         list.map((post) =>
-          post.id === postId ? { ...post, dbLikes, likedByMe } : post,
+          post.id === postId ? { ...post, likes, likedByMe } : post,
         );
 
       setPosts(updateLike);
@@ -227,14 +226,13 @@ function Profile({ userId }: ProfileProps) {
         let enriched = loaded;
         if (loaded.length > 0) {
           try {
-            const { counts, likedIds, savedIds } = await getBatchPostLikes(
+            const { likedIds, savedIds } = await getBatchPostLikes(
               loaded.map((p) => p.id),
             );
             const likedSet = new Set(likedIds);
             const savedSet = new Set(savedIds);
             enriched = loaded.map((post) => ({
               ...post,
-              dbLikes: counts[post.id] ?? 0,
               likedByMe: likedSet.has(post.id),
               savedByMe: savedSet.has(post.id),
             }));

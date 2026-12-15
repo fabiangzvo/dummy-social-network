@@ -50,14 +50,13 @@ function Home() {
       let enriched = data;
       if (data.length > 0) {
         try {
-          const { counts, likedIds, savedIds } = await getBatchPostLikes(
+          const { likedIds, savedIds } = await getBatchPostLikes(
             data.map((p) => p.id),
           );
           const likedSet = new Set(likedIds);
           const savedSet = new Set(savedIds);
           enriched = data.map((post) => ({
             ...post,
-            dbLikes: counts[post.id] ?? 0,
             likedByMe: likedSet.has(post.id),
             savedByMe: savedSet.has(post.id),
           }));
@@ -74,10 +73,10 @@ function Home() {
   );
 
   const handleLikeChange = useCallback(
-    (postId: string, dbLikes: number, likedByMe: boolean) => {
+    (postId: string, likes: number, likedByMe: boolean) => {
       setPosts((prev) =>
         prev.map((post) =>
-          post.id === postId ? { ...post, dbLikes, likedByMe } : post,
+          post.id === postId ? { ...post, likes, likedByMe } : post,
         ),
       );
     },

@@ -5,6 +5,49 @@ import { db } from "../../../../../db";
 import { postLikes } from "../../../../../db/schema";
 import { methodNotAllowed, requireUser } from "@/server/auth";
 
+async function updateDummyApiPostLikes(
+  postId: string,
+  delta: number
+): Promise<number | undefined> {
+  if (delta === 0) return undefined;
+
+  const host = process.env.NEXT_PUBLIC_DUMMY_API_HOST;
+  const appId = process.env.NEXT_PUBLIC_DUMMY_APP_ID;
+  if (!host || !appId) return undefined;
+
+  const baseUrl = host.replace(/\/$/, "");
+  const headers = {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+    "app-id": appId,
+  };
+
+  try {
+    const getRes = await fetch(`${baseUrl}/post/${postId}`, { headers });
+    if (!getRes.ok) return undefined;
+
+    const current = await getRes.json();
+    const nextLikes = Math.max(0, Number(current?.likes || 0) + delta);
+
+    const putRes = await fetch(`${baseUrl}/post/${postId}`, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({ likes: nextLikes }),
+    });
+
+    if (!putRes.ok) {
+      console.error("dummy-api PUT /post/:id error:", putRes.status, await putRes.text());
+      return undefined;
+    }
+
+    const updated = await putRes.json();
+    return typeof updated?.likes === "number" ? updated.likes : nextLikes;
+  } catch (err) {
+    console.error("dummy-api PUT /post/:id failed:", err);
+    return undefined;
+  }
+}
+
 // POST /api/posts/:postId/like   -> like
 // DELETE /api/posts/:postId/like -> remove like
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -17,12 +60,37 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const postId = String(req.query.postId);
 
   if (req.method === "POST") {
-    await db.insert(postLikes).values({ userId: user.id, postId }).onConflictDoNothing();
-    return res.status(200).json({ postId, liked: true });
+    const inserted = await db
+      .insert(postLikes)
+      .values({ userId: user.id, postId })
+      .onConflictDoNothing()
+      .returning({ postId: postLikes.postId });
+
+    const likes = await updateDummyApiPostLikes(
+      postId,
+      inserted.length > 0 ? 1 : 0
+    );
+
+    return res.status(200).json({
+      postId,
+      liked: true,
+      ...(typeof likes === "number" ? { likes } : {}),
+    });
   }
 
-  await db
+  const deleted = await db
     .delete(postLikes)
-    .where(and(eq(postLikes.userId, user.id), eq(postLikes.postId, postId)));
-  return res.status(200).json({ postId, liked: false });
+    .where(and(eq(postLikes.userId, user.id), eq(postLikes.postId, postId)))
+    .returning({ postId: postLikes.postId });
+
+  const likes = await updateDummyApiPostLikes(
+    postId,
+    deleted.length > 0 ? -1 : 0
+  );
+
+  return res.status(200).json({
+    postId,
+    liked: false,
+    ...(typeof likes === "number" ? { likes } : {}),
+  });
 }
