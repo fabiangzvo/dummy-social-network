@@ -21,6 +21,7 @@
     "axios": "^1.6.5",
     "classnames": "^2.5.1",
     "drizzle-orm": "^1.0.0-beta.22",
+    "firebase": "^11",
     "framer-motion": "^10.17.9",
     "intersection-observer": "^0.12.2",
     "lodash.get": "^4.4.2",

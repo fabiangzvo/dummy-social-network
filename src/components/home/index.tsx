@@ -99,6 +99,17 @@ function Home() {
   }, [tag, reset]);
 
   useEffect(() => {
+    const onPostCreated = (e: Event) => {
+      const created = (e as CustomEvent<Post>).detail;
+      if (created?.id) {
+        setPosts((prev) => [created, ...prev]);
+      }
+    };
+    window.addEventListener("post:created", onPostCreated);
+    return () => window.removeEventListener("post:created", onPostCreated);
+  }, []);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();

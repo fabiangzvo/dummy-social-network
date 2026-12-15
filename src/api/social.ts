@@ -1,5 +1,7 @@
 import axios from "axios";
 
+import { Post } from "@/types/Post";
+
 /**
  * Client for the app's own API (backed by Netlify Database).
  * Sends the Google/Facebook token stored at login so the server can
@@ -84,3 +86,9 @@ export const deleteComment = (commentId: string) => socialApi.delete(`/comments/
 export const getMyLikes = (page = 0) => socialApi.get("/me/likes", { params: { page } }).then((r) => r.data);
 export const getMySaved = (page = 0) => socialApi.get("/me/saved", { params: { page } }).then((r) => r.data);
 export const getMyShared = (page = 0) => socialApi.get("/me/shared", { params: { page } }).then((r) => r.data);
+
+export const createPost = (data: {
+  text: string;
+  image: string;
+  tags?: string[];
+}) => socialApi.post<Post>("/posts", data).then((r) => r.data);

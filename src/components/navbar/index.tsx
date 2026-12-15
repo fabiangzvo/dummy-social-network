@@ -1,12 +1,15 @@
 import { useRouter } from "next/router";
+import { useDisclosure } from "@chakra-ui/react";
 import { TbBell, TbCompass, TbHome, TbSquarePlus } from "react-icons/tb";
 
 import UserOptions from "@components/userOptions";
+import CreatePostModal from "@components/createPostModal";
 
 import styles from "./style.module.css";
 
 function Navbar() {
   const router = useRouter();
+  const { isOpen, onOpen, onClose } = useDisclosure();
 
   const goHome = () => {
     if (router.pathname === "/") {
@@ -43,6 +46,7 @@ function Navbar() {
           type="button"
           className={styles.navBtn}
           aria-label="Crear publicación"
+          onClick={onOpen}
         >
           <TbSquarePlus size={20} aria-hidden="true" />
         </button>
@@ -58,6 +62,8 @@ function Navbar() {
       <div className={styles.railBottom}>
         <UserOptions compact />
       </div>
+
+      {isOpen && <CreatePostModal isOpen={isOpen} onClose={onClose} />}
     </aside>
   );
 }
