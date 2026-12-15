@@ -28,7 +28,7 @@ export default function ProfilePage() {
         <>
           <Navbar />
           <div className="app-shell">
-            {userId && <Profile userId={userId} />}
+            {userId && <Profile key={userId} userId={userId} />}
           </div>
         </>
       )}

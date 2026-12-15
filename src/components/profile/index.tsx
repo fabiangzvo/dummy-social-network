@@ -63,10 +63,12 @@ function Profile({ userId }: ProfileProps) {
   const [likedPosts, setLikedPosts] = useState<Post[]>([]);
   const [loadingLiked, setLoadingLiked] = useState(false);
   const [following, setFollowing] = useState(false);
+  const [tabIndex, setTabIndex] = useState(0);
 
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
+    setTabIndex(0);
     setLoadingUser(true);
     setPosts([]);
 
@@ -421,8 +423,10 @@ function Profile({ userId }: ProfileProps) {
 
         <Tabs
           isLazy
+          index={tabIndex}
           variant="unstyled"
           onChange={(index) => {
+            setTabIndex(index);
             if (index === 0 && resolvedUserId) {
               setPosts([]);
               reset();
