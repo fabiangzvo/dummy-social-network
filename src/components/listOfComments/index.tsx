@@ -21,15 +21,17 @@ function CommentList(props: ListOfComments) {
       comments.map((comment) => {
         const { id, message, owner, publishDate } = comment;
 
-        const fullName = `${owner.firstName} ${owner.lastName}`;
+        const fullName =
+          [owner?.firstName, owner?.lastName].filter(Boolean).join(" ") ||
+          "Anónimo";
 
         return (
           <CommentItem
             key={id}
             id={id}
             fullName={fullName}
-            ownerId={owner.id}
-            photo={owner.picture}
+            ownerId={owner?.id || ""}
+            photo={owner?.picture || ""}
             message={message}
             publishText={`Published: ${moment(publishDate).format(
               "DD MMMM YYYY "

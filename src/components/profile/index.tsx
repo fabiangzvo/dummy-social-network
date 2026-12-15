@@ -22,6 +22,7 @@ import {
 import {
   TbArrowLeft,
   TbCake,
+  TbCalendar,
   TbDots,
   TbMail,
   TbMapPin,
@@ -52,8 +53,9 @@ interface ProfileProps {
 
 function Profile({ userId }: ProfileProps) {
   const router = useRouter();
+  const isOwnProfile = userId === "me";
   const [resolvedUserId, setResolvedUserId] = useState(
-    userId === "me" ? "" : userId
+    userId === "me" ? "" : userId,
   );
   const [user, setUser] = useState<UserFull | null>(null);
   const [loadingUser, setLoadingUser] = useState(true);
@@ -61,10 +63,8 @@ function Profile({ userId }: ProfileProps) {
   const [totalPosts, setTotalPosts] = useState(0);
   const [savedPosts, setSavedPosts] = useState<Post[]>([]);
   const [loadingSaved, setLoadingSaved] = useState(false);
-  const [savedLoaded, setSavedLoaded] = useState(false);
   const [likedPosts, setLikedPosts] = useState<Post[]>([]);
   const [loadingLiked, setLoadingLiked] = useState(false);
-  const [likedLoaded, setLikedLoaded] = useState(false);
   const [following, setFollowing] = useState(false);
 
   useEffect(() => {
@@ -93,7 +93,7 @@ function Profile({ userId }: ProfileProps) {
               picture: me?.picture || "",
               gender: "",
               email: me?.email || "",
-              dateOfBirth: new Date(),
+              dateOfBirth: undefined as unknown as Date,
               registerDate: me?.createdAt || "",
               phone: "",
               location: {
@@ -128,7 +128,11 @@ function Profile({ userId }: ProfileProps) {
     async ({ page }: FetchDataInterface) => {
       if (!resolvedUserId) return { total: 0, page: 0 };
 
-      const { data, page: currentPage, total } = await getPostsByUser({
+      const {
+        data,
+        page: currentPage,
+        total,
+      } = await getPostsByUser({
         userId: resolvedUserId,
         page,
       });
@@ -139,7 +143,7 @@ function Profile({ userId }: ProfileProps) {
       if (data.length > 0) {
         try {
           const { counts, likedIds, savedIds } = await getBatchPostLikes(
-            data.map((p) => p.id)
+            data.map((p) => p.id),
           );
           const likedSet = new Set(likedIds);
           const savedSet = new Set(savedIds);
@@ -158,7 +162,7 @@ function Profile({ userId }: ProfileProps) {
 
       return { total, page: currentPage };
     },
-    [resolvedUserId]
+    [resolvedUserId],
   );
 
   const { ref, loading, reset } = useDataFetch({ fetchData });
@@ -173,40 +177,36 @@ function Profile({ userId }: ProfileProps) {
     (postId: string, dbLikes: number, likedByMe: boolean) => {
       const updateLike = (list: Post[]) =>
         list.map((post) =>
-          post.id === postId ? { ...post, dbLikes, likedByMe } : post
+          post.id === postId ? { ...post, dbLikes, likedByMe } : post,
         );
 
       setPosts(updateLike);
       setSavedPosts(updateLike);
       setLikedPosts((prev) =>
-        likedByMe ? updateLike(prev) : prev.filter((post) => post.id !== postId)
+        likedByMe
+          ? updateLike(prev)
+          : prev.filter((post) => post.id !== postId),
       );
     },
-    []
+    [],
   );
 
-  const handleSaveChange = useCallback(
-    (postId: string, savedByMe: boolean) => {
-      const updateSave = (list: Post[]) =>
-        list.map((post) =>
-          post.id === postId ? { ...post, savedByMe } : post
-        );
+  const handleSaveChange = useCallback((postId: string, savedByMe: boolean) => {
+    const updateSave = (list: Post[]) =>
+      list.map((post) => (post.id === postId ? { ...post, savedByMe } : post));
 
-      setPosts(updateSave);
-      setLikedPosts(updateSave);
-      setSavedPosts((prev) =>
-        savedByMe ? updateSave(prev) : prev.filter((post) => post.id !== postId)
-      );
-    },
-    []
-  );
+    setPosts(updateSave);
+    setLikedPosts(updateSave);
+    setSavedPosts((prev) =>
+      savedByMe ? updateSave(prev) : prev.filter((post) => post.id !== postId),
+    );
+  }, []);
 
   const fetchCollectionPosts = useCallback(
     async (
       fetcher: (page?: number) => Promise<{ data?: Array<{ postId: string }> }>,
       setItems: (items: Post[]) => void,
       setLoading: (v: boolean) => void,
-      setLoaded: (v: boolean) => void
     ) => {
       setLoading(true);
       try {
@@ -214,17 +214,16 @@ function Profile({ userId }: ProfileProps) {
         const rows = res?.data ?? [];
         if (rows.length === 0) {
           setItems([]);
-          setLoaded(true);
           return;
         }
 
         const settled = await Promise.allSettled(
-          rows.map((r) => getPostById(r.postId))
+          rows.map((r) => getPostById(r.postId)),
         );
         const loaded = settled
           .filter(
             (item): item is PromiseFulfilledResult<Post> =>
-              item.status === "fulfilled"
+              item.status === "fulfilled",
           )
           .map((item) => item.value);
 
@@ -232,7 +231,7 @@ function Profile({ userId }: ProfileProps) {
         if (loaded.length > 0) {
           try {
             const { counts, likedIds, savedIds } = await getBatchPostLikes(
-              loaded.map((p) => p.id)
+              loaded.map((p) => p.id),
             );
             const likedSet = new Set(likedIds);
             const savedSet = new Set(savedIds);
@@ -248,25 +247,24 @@ function Profile({ userId }: ProfileProps) {
         }
 
         setItems(enriched);
-        setLoaded(true);
       } catch {
         // ignore collection fetch errors
       } finally {
         setLoading(false);
       }
     },
-    []
+    [],
   );
 
   const loadSavedPosts = useCallback(() => {
-    if (savedLoaded || loadingSaved) return;
-    fetchCollectionPosts(getMySaved, setSavedPosts, setLoadingSaved, setSavedLoaded);
-  }, [fetchCollectionPosts, loadingSaved, savedLoaded]);
+    if (loadingSaved) return;
+    fetchCollectionPosts(getMySaved, setSavedPosts, setLoadingSaved);
+  }, [fetchCollectionPosts, loadingSaved]);
 
   const loadLikedPosts = useCallback(() => {
-    if (likedLoaded || loadingLiked) return;
-    fetchCollectionPosts(getMyLikes, setLikedPosts, setLoadingLiked, setLikedLoaded);
-  }, [fetchCollectionPosts, likedLoaded, loadingLiked]);
+    if (loadingLiked) return;
+    fetchCollectionPosts(getMyLikes, setLikedPosts, setLoadingLiked);
+  }, [fetchCollectionPosts, loadingLiked]);
 
   if (loadingUser && !user) {
     return (
@@ -313,8 +311,17 @@ function Profile({ userId }: ProfileProps) {
                 user.gender === "female"
                   ? "Femenino"
                   : user.gender === "male"
-                  ? "Masculino"
-                  : user.gender,
+                    ? "Masculino"
+                    : user.gender === "other"
+                      ? "Otro"
+                      : user.gender,
+            }
+          : null,
+        user.registerDate
+          ? {
+              key: "register",
+              Icon: TbCalendar,
+              label: `Desde ${moment(user.registerDate).format("MMM YYYY")}`,
             }
           : null,
       ].filter((item): item is NonNullable<typeof item> => item !== null)
@@ -361,12 +368,13 @@ function Profile({ userId }: ProfileProps) {
               bg={following ? "transparent" : "var(--prof-accent)"}
               color={following ? "var(--prof-fg)" : "white"}
               border="1px solid"
-              borderColor={following ? "var(--prof-line)" : "var(--prof-accent)"}
+              borderColor={
+                following ? "var(--prof-line)" : "var(--prof-accent)"
+              }
               _hover={{
                 bg: following ? "whiteAlpha.100" : "var(--prof-accent)",
                 opacity: following ? 1 : 0.9,
-              }}
-            >
+              }}>
               {following ? "Siguiendo" : "Seguir"}
             </Button>
             <IconButton
@@ -401,7 +409,9 @@ function Profile({ userId }: ProfileProps) {
 
         <Wrap spacing={6} my={4}>
           <Box>
-            <span className={styles.statValue}>{totalPosts || posts.length}</span>{" "}
+            <span className={styles.statValue}>
+              {totalPosts || posts.length}
+            </span>{" "}
             <span className={styles.statLabel}>fotos</span>
           </Box>
           <Box>
@@ -428,8 +438,7 @@ function Profile({ userId }: ProfileProps) {
                 borderColor="var(--prof-line)"
                 color="var(--prof-pill)"
                 boxShadow="inset 0 0 0 1px var(--prof-line)"
-                fontSize="12px"
-              >
+                fontSize="12px">
                 <TagLeftIcon as={Icon} boxSize="14px" />
                 <TagLabel>{label}</TagLabel>
               </Tag>
@@ -438,18 +447,22 @@ function Profile({ userId }: ProfileProps) {
         )}
 
         <Tabs
+          isLazy
           variant="unstyled"
           onChange={(index) => {
+            if (index === 0 && resolvedUserId) {
+              setPosts([]);
+              reset();
+            }
+            if (!isOwnProfile) return;
             if (index === 1) loadSavedPosts();
             if (index === 2) loadLikedPosts();
-          }}
-        >
+          }}>
           <TabList
             gap="20px"
             borderBottom="1px solid"
             borderColor="var(--prof-line)"
-            mb={3}
-          >
+            mb={3}>
             <Tab
               px={0}
               pb="10px"
@@ -460,38 +473,39 @@ function Profile({ userId }: ProfileProps) {
                 color: "var(--prof-fg)",
                 borderBottomColor: "var(--prof-accent)",
                 fontWeight: 500,
-              }}
-            >
+              }}>
               Fotos
             </Tab>
-            <Tab
-              px={0}
-              pb="10px"
-              fontSize="14px"
-              color="var(--prof-muted)"
-              borderBottom="2px solid transparent"
-              _selected={{
-                color: "var(--prof-fg)",
-                borderBottomColor: "var(--prof-accent)",
-                fontWeight: 500,
-              }}
-            >
-              Guardados
-            </Tab>
-            <Tab
-              px={0}
-              pb="10px"
-              fontSize="14px"
-              color="var(--prof-muted)"
-              borderBottom="2px solid transparent"
-              _selected={{
-                color: "var(--prof-fg)",
-                borderBottomColor: "var(--prof-accent)",
-                fontWeight: 500,
-              }}
-            >
-              Me gusta
-            </Tab>
+            {isOwnProfile ? (
+              <Tab
+                px={0}
+                pb="10px"
+                fontSize="14px"
+                color="var(--prof-muted)"
+                borderBottom="2px solid transparent"
+                _selected={{
+                  color: "var(--prof-fg)",
+                  borderBottomColor: "var(--prof-accent)",
+                  fontWeight: 500,
+                }}>
+                Guardados
+              </Tab>
+            ) : null}
+            {isOwnProfile ? (
+              <Tab
+                px={0}
+                pb="10px"
+                fontSize="14px"
+                color="var(--prof-muted)"
+                borderBottom="2px solid transparent"
+                _selected={{
+                  color: "var(--prof-fg)",
+                  borderBottomColor: "var(--prof-accent)",
+                  fontWeight: 500,
+                }}>
+                Me gusta
+              </Tab>
+            ) : null}
           </TabList>
 
           <TabPanels>
@@ -504,22 +518,26 @@ function Profile({ userId }: ProfileProps) {
                 onSaveChange={handleSaveChange}
               />
             </TabPanel>
-            <TabPanel px={0} pt={0}>
-              <ListOfPosts
-                items={savedPosts}
-                loading={loadingSaved}
-                onLikeChange={handleLikeChange}
-                onSaveChange={handleSaveChange}
-              />
-            </TabPanel>
-            <TabPanel px={0} pt={0}>
-              <ListOfPosts
-                items={likedPosts}
-                loading={loadingLiked}
-                onLikeChange={handleLikeChange}
-                onSaveChange={handleSaveChange}
-              />
-            </TabPanel>
+            {isOwnProfile ? (
+              <TabPanel px={0} pt={0}>
+                <ListOfPosts
+                  items={savedPosts}
+                  loading={loadingSaved}
+                  onLikeChange={handleLikeChange}
+                  onSaveChange={handleSaveChange}
+                />
+              </TabPanel>
+            ) : null}
+            {isOwnProfile ? (
+              <TabPanel px={0} pt={0}>
+                <ListOfPosts
+                  items={likedPosts}
+                  loading={loadingLiked}
+                  onLikeChange={handleLikeChange}
+                  onSaveChange={handleSaveChange}
+                />
+              </TabPanel>
+            ) : null}
           </TabPanels>
         </Tabs>
       </Box>

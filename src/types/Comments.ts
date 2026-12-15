@@ -3,7 +3,7 @@ import { UserPreview } from "./User";
 export interface Comment {
   id: string;
   message: string;
-  owner: UserPreview;
+  owner?: UserPreview;
   post: string;
   publishDate: string;
 }

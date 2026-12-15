@@ -13,6 +13,27 @@ interface ProviderProfile {
   lastName: string | null;
   displayName: string | null;
   picture: string | null;
+  gender?: "male" | "female" | "other";
+  dateOfBirth?: string;
+  location?: {
+    city?: string;
+    country?: string;
+  };
+}
+
+function normalizeGender(value: unknown): "male" | "female" | "other" | undefined {
+  if (typeof value !== "string") return undefined;
+  const g = value.toLowerCase().trim();
+  if (g === "male" || g === "female" || g === "other") return g;
+  return undefined;
+}
+
+function parseBirthdayToIso(value: unknown): string | undefined {
+  if (typeof value !== "string" || !value.trim()) return undefined;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return undefined;
+  if (parsed.getUTCFullYear() < 1900 || parsed > new Date()) return undefined;
+  return parsed.toISOString();
 }
 
 async function fetchGoogleProfile(token: string): Promise<ProviderProfile | null> {
@@ -29,17 +50,27 @@ async function fetchGoogleProfile(token: string): Promise<ProviderProfile | null
     lastName: p.family_name ?? null,
     displayName: p.name ?? null,
     picture: p.picture ?? null,
+    gender: normalizeGender(p.gender),
   };
 }
 
 async function fetchFacebookProfile(token: string): Promise<ProviderProfile | null> {
   const url = new URL("https://graph.facebook.com/me");
-  url.searchParams.set("fields", "id,first_name,last_name,name,email,picture");
+  url.searchParams.set(
+    "fields",
+    "id,first_name,last_name,name,email,picture.type(large)"
+  );
   url.searchParams.set("access_token", token);
   const res = await fetch(url);
   if (!res.ok) return null;
   const p = await res.json();
   if (!p?.id) return null;
+
+  const locationParts =
+    typeof p.location?.name === "string"
+      ? p.location.name.split(",").map((s: string) => s.trim())
+      : [];
+
   return {
     providerUserId: String(p.id),
     email: p.email ?? null,
@@ -47,6 +78,15 @@ async function fetchFacebookProfile(token: string): Promise<ProviderProfile | nu
     lastName: p.last_name ?? null,
     displayName: p.name ?? null,
     picture: p.picture?.data?.url ?? null,
+    gender: normalizeGender(p.gender),
+    dateOfBirth: parseBirthdayToIso(p.birthday),
+    location:
+      locationParts.length > 0
+        ? {
+            ...(locationParts[0] ? { city: locationParts[0] } : {}),
+            ...(locationParts[1] ? { country: locationParts[1] } : {}),
+          }
+        : undefined,
   };
 }
 
@@ -82,6 +122,9 @@ async function registerDummyApiUser(
         lastName,
         email,
         ...(profile.picture ? { picture: profile.picture } : {}),
+        ...(profile.gender ? { gender: profile.gender } : {}),
+        ...(profile.dateOfBirth ? { dateOfBirth: profile.dateOfBirth } : {}),
+        ...(profile.location ? { location: profile.location } : {}),
       }),
     });
 

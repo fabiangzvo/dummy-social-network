@@ -288,13 +288,16 @@ function Comments(props: CommentsProps) {
                 </div>
               ) : (
                 comments.map((c) => {
-                  const fullName = `${c.owner.firstName} ${c.owner.lastName}`;
+                  const fullName =
+                    [c.owner?.firstName, c.owner?.lastName]
+                      .filter(Boolean)
+                      .join(" ") || "Anónimo";
                   return (
                     <div key={c.id} className={styles.commentRow}>
                       <Avatar
                         size="xs"
                         name={fullName}
-                        src={c.owner.picture}
+                        src={c.owner?.picture}
                       />
                       <div className={styles.commentBody}>
                         <span className={styles.commentAuthor}>
