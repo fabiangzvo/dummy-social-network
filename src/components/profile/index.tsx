@@ -7,7 +7,6 @@ import {
   Box,
   Button,
   Flex,
-  HStack,
   IconButton,
   Tab,
   TabList,
@@ -23,8 +22,6 @@ import {
   TbArrowLeft,
   TbCake,
   TbCalendar,
-  TbDots,
-  TbMail,
   TbMapPin,
   TbPhone,
   TbUser,
@@ -356,8 +353,10 @@ function Profile({ userId }: ProfileProps) {
             src={user?.picture}
           />
 
-          <HStack ml="auto" spacing={2} pt={3}>
+          {!isOwnProfile && (
             <Button
+              ml="auto"
+              mt={3}
               height="36px"
               px={5}
               rounded="full"
@@ -377,31 +376,7 @@ function Profile({ userId }: ProfileProps) {
               }}>
               {following ? "Siguiendo" : "Seguir"}
             </Button>
-            <IconButton
-              aria-label="Enviar mensaje"
-              icon={<TbMail size={16} aria-hidden="true" />}
-              size="sm"
-              w="36px"
-              h="36px"
-              isRound
-              variant="outline"
-              borderColor="var(--prof-line)"
-              color="var(--prof-fg)"
-              _hover={{ bg: "whiteAlpha.100" }}
-            />
-            <IconButton
-              aria-label="Más opciones"
-              icon={<TbDots size={16} aria-hidden="true" />}
-              size="sm"
-              w="36px"
-              h="36px"
-              isRound
-              variant="outline"
-              borderColor="var(--prof-line)"
-              color="var(--prof-fg)"
-              _hover={{ bg: "whiteAlpha.100" }}
-            />
-          </HStack>
+          )}
         </Flex>
 
         <h1 className={styles.name}>{fullName}</h1>
