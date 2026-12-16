@@ -21,7 +21,6 @@ import useDataFetch from "@hooks/useDataFetch";
 import Tags from "@components/tags";
 import Modal from "@components/modal";
 import ListOfPosts from "@components/listOfPosts";
-import LumaLogo from "@components/lumaLogo";
 import { useTagsStore } from "@store/tagsStore";
 
 import styles from "./style.module.css";
@@ -152,9 +151,7 @@ function Home() {
   return (
     <main className={`${styles.main} ${poppins.className}`}>
       <header className={styles.topBar}>
-        <h1 className={styles.title}>
-          <LumaLogo size={32} showWordmark wordmarkSize="inherit" />
-        </h1>
+        <h1 className={styles.title}>Explorar</h1>
 
         <Flex ms="auto" align="center" gap="6px">
           {tag ? (

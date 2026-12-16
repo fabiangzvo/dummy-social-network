@@ -34,13 +34,16 @@ function Navbar() {
   const isDark = colorMode === "dark";
   const themeLabel = isDark ? "Modo claro" : "Modo oscuro";
 
-  const goHome = useCallback(() => {
-    if (router.pathname === "/") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } else {
-      router.push("/");
-    }
-  }, [router]);
+  const navigateTo = useCallback(
+    (path: string) => {
+      if (router.pathname === path) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        router.push(path);
+      }
+    },
+    [router],
+  );
 
   const renderedNavItems = useMemo(() => {
     const navItems = [
@@ -48,12 +51,13 @@ function Navbar() {
         label: "Inicio",
         icon: TbHome,
         active: router.pathname === "/",
-        onClick: goHome,
+        onClick: () => navigateTo("/"),
       },
       {
         label: "Explorar",
         icon: TbCompass,
-        onClick: goHome,
+        active: router.pathname === "/explore",
+        onClick: () => navigateTo("/explore"),
       },
       {
         label: "Crear publicación",
@@ -79,7 +83,7 @@ function Navbar() {
         </button>
       </Tooltip>
     ));
-  }, [router.pathname, goHome, onOpen]);
+  }, [router.pathname, navigateTo, onOpen]);
 
   return (
     <aside className={styles.rail} aria-label="Navegación principal">
