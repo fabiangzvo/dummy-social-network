@@ -1,7 +1,14 @@
 import { useCallback, useMemo } from "react";
 import { useRouter } from "next/router";
-import { Tooltip, useDisclosure } from "@chakra-ui/react";
-import { TbBell, TbCompass, TbHome, TbSquarePlus } from "react-icons/tb";
+import { Tooltip, useColorMode, useDisclosure } from "@chakra-ui/react";
+import {
+  TbBell,
+  TbCompass,
+  TbHome,
+  TbMoon,
+  TbSquarePlus,
+  TbSun,
+} from "react-icons/tb";
 
 import UserOptions from "@components/userOptions";
 import CreatePostModal from "@components/createPostModal";
@@ -23,6 +30,9 @@ const TOOLTIP_PROPS = {
 function Navbar() {
   const router = useRouter();
   const { isOpen, onOpen, onClose } = useDisclosure();
+  const { colorMode, toggleColorMode } = useColorMode();
+  const isDark = colorMode === "dark";
+  const themeLabel = isDark ? "Modo claro" : "Modo oscuro";
 
   const goHome = useCallback(() => {
     if (router.pathname === "/") {
@@ -76,6 +86,19 @@ function Navbar() {
       <nav className={styles.navIcons}>{renderedNavItems}</nav>
 
       <div className={styles.railBottom}>
+        <Tooltip label={themeLabel} {...TOOLTIP_PROPS}>
+          <button
+            type="button"
+            className={styles.navBtn}
+            aria-label={themeLabel}
+            onClick={toggleColorMode}>
+            {isDark ? (
+              <TbSun size={20} aria-hidden="true" />
+            ) : (
+              <TbMoon size={20} aria-hidden="true" />
+            )}
+          </button>
+        </Tooltip>
         <UserOptions compact />
       </div>
 

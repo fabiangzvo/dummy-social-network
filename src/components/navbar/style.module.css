@@ -62,8 +62,10 @@
 .railBottom {
   margin-block-start: auto;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 14px;
 }
 
 @media (max-width: 640px) {
@@ -87,5 +89,7 @@
   .railBottom {
     margin-block-start: 0;
     margin-inline-start: auto;
+    flex-direction: row;
+    gap: 10px;
   }
 }

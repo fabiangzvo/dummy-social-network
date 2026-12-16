@@ -8,15 +8,13 @@ import {
   MenuItem,
   Avatar,
   Tooltip,
-  useColorMode,
 } from "@chakra-ui/react";
 import { HiChevronDown } from "react-icons/hi";
-import { TbLogout, TbMoon, TbSun } from "react-icons/tb";
+import { TbLogout } from "react-icons/tb";
 import { googleLogout } from "@react-oauth/google";
 import _get from "lodash.get";
 
 import Text from "@components/text";
-import SwitchTheme from "@components/switchTheme";
 import { UserInfoContext } from "@context/googleUserInfo";
 import { AuthContext } from "@context/AuthContext";
 import { useMediaQuery } from "@hooks/useMediaQuery";
@@ -36,7 +34,6 @@ function UserOptions({ compact = false }: UserOptionsProps) {
   const router = useRouter();
   const { user } = useContext(UserInfoContext);
   const { logout } = useContext(AuthContext);
-  const { colorMode } = useColorMode();
 
   const isLg = useMediaQuery("(max-width: 1024px)");
 
@@ -54,8 +51,6 @@ function UserOptions({ compact = false }: UserOptionsProps) {
 
     googleLogout();
   }, [logout]);
-
-  const isDark = colorMode === "dark";
 
   return (
     <Menu placement={compact ? "right-end" : "bottom-end"} offset={[0, 10]}>
@@ -111,20 +106,6 @@ function UserOptions({ compact = false }: UserOptionsProps) {
                 {user?.email && <div className={styles.profileEmail}>{user.email}</div>}
               </div>
             </MenuItem>
-
-            <div className={styles.divider} />
-
-            <div className={styles.themeRow}>
-              <span className={styles.themeLabel}>
-                {isDark ? (
-                  <TbMoon size={16} aria-hidden="true" />
-                ) : (
-                  <TbSun size={16} aria-hidden="true" />
-                )}
-                <span>{isDark ? "Modo oscuro" : "Modo claro"}</span>
-              </span>
-              <SwitchTheme />
-            </div>
 
             <div className={styles.divider} />
 
