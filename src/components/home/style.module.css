@@ -22,7 +22,7 @@
   inline-size: 100%;
   padding-inline: clamp(0.75rem, 2vw, 1.5rem);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 12px;
   flex-wrap: wrap;
 }

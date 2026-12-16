@@ -4,9 +4,14 @@ import { Box, Flex } from "@chakra-ui/react";
 interface LumaLogoProps {
   size?: number;
   showWordmark?: boolean;
+  wordmarkSize?: string;
 }
 
-function LumaLogo({ size = 28, showWordmark = false }: LumaLogoProps) {
+function LumaLogo({
+  size = 28,
+  showWordmark = false,
+  wordmarkSize = "1.125rem",
+}: LumaLogoProps) {
   const gradId = useId();
 
   return (
@@ -50,12 +55,12 @@ function LumaLogo({ size = 28, showWordmark = false }: LumaLogoProps) {
         <Box
           as="span"
           fontWeight={700}
-          fontSize="1.125rem"
+          fontSize={wordmarkSize}
           letterSpacing="-0.03em"
           lineHeight={1}
           color="inherit"
         >
-          luma
+          Luma
         </Box>
       )}
     </Flex>
