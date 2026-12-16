@@ -43,8 +43,11 @@ export interface PostStats {
 export type ShareChannel = "link" | "facebook" | "whatsapp" | "x" | "email" | "other";
 
 export const getMe = () => socialApi.get("/me").then((r) => r.data);
-export const updateMe = (data: { bio?: string; displayName?: string }) =>
-  socialApi.patch("/me", data).then((r) => r.data);
+export const updateMe = (data: {
+  bio?: string;
+  displayName?: string;
+  isPrivate?: boolean;
+}) => socialApi.patch("/me", data).then((r) => r.data);
 
 export const getPostStats = (postId: string) =>
   socialApi.get<PostStats>(`/posts/${postId}`).then((r) => r.data);
@@ -92,3 +95,122 @@ export const createPost = (data: {
   image: string;
   tags?: string[];
 }) => socialApi.post<Post>("/posts", data).then((r) => r.data);
+
+export type FollowStatus = "none" | "pending" | "accepted";
+
+export interface UserSocialSummary {
+  userId: string;
+  profileId: string;
+  isPrivate: boolean;
+  isOwnProfile: boolean;
+  followersCount: number;
+  followingCount: number;
+  followStatus: FollowStatus;
+  followsMe: boolean;
+  canViewContent: boolean;
+}
+
+export interface SocialUserItem {
+  id: string;
+  profileId: string;
+  dummyUserId: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  displayName: string;
+  picture: string | null;
+  isPrivate: boolean;
+  myFollowStatus: FollowStatus;
+  isMe: boolean;
+}
+
+export interface FollowRequestItem {
+  actorId: string;
+  profileId: string;
+  displayName: string;
+  picture: string | null;
+  createdAt: string;
+}
+
+export interface NotificationItem {
+  id: string;
+  type: "new_follower" | "follow_request" | "follow_accepted";
+  readAt: string | null;
+  createdAt: string;
+  actor: {
+    id: string;
+    profileId: string;
+    displayName: string;
+    picture: string | null;
+  };
+}
+
+export const getUserSocial = (targetId: string) =>
+  socialApi
+    .get<UserSocialSummary>(`/users/${encodeURIComponent(targetId)}/social`)
+    .then((r) => r.data);
+
+export const followUser = (targetId: string) =>
+  socialApi
+    .post<UserSocialSummary>(`/users/${encodeURIComponent(targetId)}/follow`)
+    .then((r) => r.data);
+
+export const unfollowUser = (targetId: string) =>
+  socialApi
+    .delete<UserSocialSummary>(`/users/${encodeURIComponent(targetId)}/follow`)
+    .then((r) => r.data);
+
+export const getUserFollowers = (targetId: string, page = 0) =>
+  socialApi
+    .get<{ data: SocialUserItem[] }>(
+      `/users/${encodeURIComponent(targetId)}/followers`,
+      { params: { page } },
+    )
+    .then((r) => r.data);
+
+export const getUserFollowing = (targetId: string, page = 0) =>
+  socialApi
+    .get<{ data: SocialUserItem[] }>(
+      `/users/${encodeURIComponent(targetId)}/following`,
+      { params: { page } },
+    )
+    .then((r) => r.data);
+
+export const respondFollowRequest = (
+  followerId: string,
+  action: "accept" | "reject",
+) =>
+  socialApi
+    .post<{ status: "accepted" | "rejected" }>(
+      `/follows/requests/${encodeURIComponent(followerId)}`,
+      { action },
+    )
+    .then((r) => r.data);
+
+export const removeFollower = (followerId: string) =>
+  socialApi
+    .delete<{ removed: boolean }>(
+      `/follows/followers/${encodeURIComponent(followerId)}`,
+    )
+    .then((r) => r.data);
+
+export const getNotifications = () =>
+  socialApi
+    .get<{
+      data: NotificationItem[];
+      requests: FollowRequestItem[];
+      unreadCount: number;
+    }>("/notifications")
+    .then((r) => r.data);
+
+export const markNotificationsRead = (payload: { id?: string; all?: boolean }) =>
+  socialApi.patch("/notifications/read", payload).then((r) => r.data);
+
+export const getFollowingFeed = (page = 0, limit = 20) =>
+  socialApi
+    .get<{
+      data: Post[];
+      total: number;
+      page: number;
+      followingCount: number;
+    }>("/feed/following", { params: { page, limit } })
+    .then((r) => r.data);

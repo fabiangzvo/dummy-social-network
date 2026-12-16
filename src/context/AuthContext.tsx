@@ -1,5 +1,6 @@
 "use client";
 import { useState, createContext, useCallback, useEffect } from "react";
+import { useRouter } from "next/router";
 import { useToast } from "@chakra-ui/react";
 
 import { AuthInterface } from "@/types/Auth";
@@ -16,6 +17,7 @@ function AuthProvider(props: ProviderProps) {
   const { children } = props;
 
   const [isAuthenticated, setAuthenticated] = useState<boolean>(false);
+  const router = useRouter();
   const toast = useToast();
 
   useEffect(() => {
@@ -33,7 +35,10 @@ function AuthProvider(props: ProviderProps) {
     localStorage.removeItem("type");
 
     refreshAuthContext();
-  }, [refreshAuthContext]);
+    if (router.pathname !== "/") {
+      router.replace("/");
+    }
+  }, [refreshAuthContext, router]);
 
   useEffect(() => {
     const handleUnauthorized = () => {

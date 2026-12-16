@@ -2,6 +2,7 @@ import {
   pgTable,
   uuid,
   text,
+  boolean,
   timestamp,
   primaryKey,
   index,
@@ -26,6 +27,7 @@ export const users = pgTable(
     displayName: text("display_name"),
     picture: text(),
     bio: text(),
+    isPrivate: boolean("is_private").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -36,6 +38,7 @@ export const users = pgTable(
   (t) => [
     uniqueIndex("users_provider_identity_idx").on(t.provider, t.providerUserId),
     index("users_email_idx").on(t.email),
+    index("users_dummy_user_id_idx").on(t.dummyUserId),
   ]
 );
 
@@ -124,9 +127,64 @@ export const postShares = pgTable(
   ]
 );
 
+/**
+ * Directed follow relationships between users.
+ * `status` is "accepted" immediately for public accounts, or "pending" for private accounts.
+ */
+export const follows = pgTable(
+  "follows",
+  {
+    followerId: uuid("follower_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    followingId: uuid("following_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: text().notNull().default("accepted"), // "accepted" | "pending"
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.followerId, t.followingId] }),
+    index("follows_following_status_idx").on(t.followingId, t.status),
+    index("follows_follower_status_idx").on(t.followerId, t.status),
+  ]
+);
+
+/**
+ * In-app social notifications ("new_follower", "follow_request", "follow_accepted").
+ */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    recipientId: uuid("recipient_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    actorId: uuid("actor_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: text().notNull(), // "new_follower" | "follow_request" | "follow_accepted"
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("notifications_recipient_created_idx").on(t.recipientId, t.createdAt),
+    index("notifications_recipient_read_idx").on(t.recipientId, t.readAt),
+  ]
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type CommentRow = typeof comments.$inferSelect;
 export type PostLike = typeof postLikes.$inferSelect;
 export type SavedPost = typeof savedPosts.$inferSelect;
 export type PostShare = typeof postShares.$inferSelect;
+export type FollowRow = typeof follows.$inferSelect;
+export type NotificationRow = typeof notifications.$inferSelect;

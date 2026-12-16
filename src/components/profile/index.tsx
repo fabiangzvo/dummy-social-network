@@ -8,6 +8,7 @@ import {
   Button,
   Flex,
   IconButton,
+  Switch,
   Tab,
   TabList,
   TabPanel,
@@ -16,26 +17,43 @@ import {
   Tag,
   TagLabel,
   TagLeftIcon,
+  useDisclosure,
+  useToast,
   Wrap,
 } from "@chakra-ui/react";
 import {
   TbArrowLeft,
   TbCake,
   TbCalendar,
+  TbClock,
+  TbLock,
   TbMapPin,
   TbPhone,
   TbUser,
+  TbUserCheck,
+  TbWorld,
 } from "react-icons/tb";
 
 import { getUserById } from "@api/user";
 import { getPostById, getPostsByUser } from "@api/post";
-import { getBatchPostLikes, getMe, getMyLikes, getMySaved } from "@api/social";
+import {
+  followUser,
+  getBatchPostLikes,
+  getMe,
+  getMyLikes,
+  getMySaved,
+  getUserSocial,
+  unfollowUser,
+  updateMe,
+  UserSocialSummary,
+} from "@api/social";
 import { UserFull } from "@/types/User";
 import { Post } from "@/types/Post";
 import { FetchDataInterface } from "@/types/Paginate";
 import useDataFetch from "@hooks/useDataFetch";
 import ListOfPosts from "@components/listOfPosts";
 import Loader from "@components/loader";
+import FollowListModal from "@components/followListModal";
 
 import styles from "./style.module.css";
 
@@ -50,7 +68,8 @@ interface ProfileProps {
 
 function Profile({ userId }: ProfileProps) {
   const router = useRouter();
-  const isOwnProfile = userId === "me";
+  const toast = useToast();
+  const isOwnProfileRoute = userId === "me";
   const [resolvedUserId, setResolvedUserId] = useState(
     userId === "me" ? "" : userId,
   );
@@ -62,8 +81,39 @@ function Profile({ userId }: ProfileProps) {
   const [loadingSaved, setLoadingSaved] = useState(false);
   const [likedPosts, setLikedPosts] = useState<Post[]>([]);
   const [loadingLiked, setLoadingLiked] = useState(false);
-  const [following, setFollowing] = useState(false);
+  const [social, setSocial] = useState<UserSocialSummary | null>(null);
+  const [followBusy, setFollowBusy] = useState(false);
+  const [privacyBusy, setPrivacyBusy] = useState(false);
+  const [followModalTab, setFollowModalTab] = useState<
+    "followers" | "following"
+  >("followers");
+  const {
+    isOpen: isFollowListOpen,
+    onOpen: onFollowListOpen,
+    onClose: onFollowListClose,
+  } = useDisclosure();
   const [tabIndex, setTabIndex] = useState(0);
+
+  const isOwnProfile = isOwnProfileRoute || Boolean(social?.isOwnProfile);
+  const canViewContent = social ? social.canViewContent : isOwnProfileRoute;
+
+  const refreshSocial = useCallback(async () => {
+    if (!userId) return;
+    try {
+      const summary = await getUserSocial(userId);
+      setSocial(summary);
+    } catch {
+      // ignore social summary errors
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    const onSocialUpdated = () => {
+      refreshSocial();
+    };
+    window.addEventListener("social:updated", onSocialUpdated);
+    return () => window.removeEventListener("social:updated", onSocialUpdated);
+  }, [refreshSocial]);
 
   useEffect(() => {
     if (!userId) return;
@@ -71,12 +121,16 @@ function Profile({ userId }: ProfileProps) {
     setTabIndex(0);
     setLoadingUser(true);
     setPosts([]);
+    setSocial(null);
 
     async function loadProfile() {
       try {
+        const socialPromise = getUserSocial(userId).catch(() => null);
+
         if (userId === "me") {
-          const me = await getMe();
+          const [me, summary] = await Promise.all([getMe(), socialPromise]);
           if (cancelled) return;
+          if (summary) setSocial(summary);
 
           if (me?.dummyUserId) {
             setResolvedUserId(me.dummyUserId);
@@ -106,8 +160,14 @@ function Profile({ userId }: ProfileProps) {
           }
         } else {
           setResolvedUserId(userId);
-          const data = await getUserById(userId);
-          if (!cancelled) setUser(data);
+          const [data, summary] = await Promise.all([
+            getUserById(userId),
+            socialPromise,
+          ]);
+          if (!cancelled) {
+            setUser(data);
+            if (summary) setSocial(summary);
+          }
         }
       } catch {
         // ignore fetch errors
@@ -125,7 +185,7 @@ function Profile({ userId }: ProfileProps) {
 
   const fetchData = useCallback(
     async ({ page }: FetchDataInterface) => {
-      if (!resolvedUserId) return { total: 0, page: 0 };
+      if (!resolvedUserId || !canViewContent) return { total: 0, page: 0 };
 
       const {
         data,
@@ -160,16 +220,17 @@ function Profile({ userId }: ProfileProps) {
 
       return { total, page: currentPage };
     },
-    [resolvedUserId],
+    [resolvedUserId, canViewContent],
   );
 
   const { ref, loading, reset } = useDataFetch({ fetchData });
 
   useEffect(() => {
-    if (resolvedUserId) {
+    if (resolvedUserId && canViewContent) {
+      setPosts([]);
       reset();
     }
-  }, [resolvedUserId, reset]);
+  }, [resolvedUserId, canViewContent, reset]);
 
   const handleLikeChange = useCallback(
     (postId: string, likes: number, likedByMe: boolean) => {
@@ -263,7 +324,66 @@ function Profile({ userId }: ProfileProps) {
     fetchCollectionPosts(getMyLikes, setLikedPosts, setLoadingLiked);
   }, [fetchCollectionPosts, loadingLiked]);
 
-  if (loadingUser && !user) {
+  const handleFollowAction = useCallback(async () => {
+    const target = resolvedUserId || userId;
+    if (!target || followBusy) return;
+    setFollowBusy(true);
+    try {
+      const currentStatus = social?.followStatus ?? "none";
+      const updated =
+        currentStatus === "none"
+          ? await followUser(target)
+          : await unfollowUser(target);
+      setSocial(updated);
+    } catch {
+      toast({
+        title: "No se pudo actualizar el seguimiento",
+        status: "error",
+        duration: 3000,
+      });
+    } finally {
+      setFollowBusy(false);
+    }
+  }, [resolvedUserId, userId, followBusy, social?.followStatus, toast]);
+
+  const handleTogglePrivacy = useCallback(async () => {
+    if (privacyBusy || !social) return;
+    const nextPrivate = !social.isPrivate;
+    setPrivacyBusy(true);
+    try {
+      await updateMe({ isPrivate: nextPrivate });
+      await refreshSocial();
+      toast({
+        title: nextPrivate
+          ? "Tu cuenta ahora es privada"
+          : "Tu cuenta ahora es pública",
+        description: nextPrivate
+          ? "Los nuevos seguidores deberán enviarte una solicitud."
+          : "Las solicitudes pendientes fueron aceptadas automáticamente.",
+        status: "success",
+        duration: 3500,
+      });
+    } catch {
+      toast({
+        title: "No se pudo cambiar la privacidad",
+        status: "error",
+        duration: 3000,
+      });
+    } finally {
+      setPrivacyBusy(false);
+    }
+  }, [privacyBusy, social, refreshSocial, toast]);
+
+  const openFollowModal = useCallback(
+    (tab: "followers" | "following") => {
+      if (!canViewContent) return;
+      setFollowModalTab(tab);
+      onFollowListOpen();
+    },
+    [canViewContent, onFollowListOpen],
+  );
+
+  if (loadingUser) {
     return (
       <Box as="main" className={`${styles.page} ${poppins.className}`}>
         <Flex minH="80dvh" align="center" justify="center">
@@ -353,7 +473,39 @@ function Profile({ userId }: ProfileProps) {
             src={user?.picture}
           />
 
-          {!isOwnProfile && (
+          {isOwnProfile ? (
+            <Flex
+              ml="auto"
+              mt={3}
+              align="center"
+              gap={2.5}
+              px={3.5}
+              h="36px"
+              borderRadius="full"
+              border="1px solid"
+              borderColor="var(--prof-line)"
+            >
+              <Box
+                as={social?.isPrivate ? TbLock : TbWorld}
+                boxSize="15px"
+                color={
+                  social?.isPrivate ? "var(--prof-accent)" : "var(--prof-muted)"
+                }
+                aria-hidden="true"
+              />
+              <Box as="span" fontSize="12.5px" fontWeight={500}>
+                {social?.isPrivate ? "Cuenta privada" : "Cuenta pública"}
+              </Box>
+              <Switch
+                size="sm"
+                colorScheme="red"
+                isChecked={Boolean(social?.isPrivate)}
+                isDisabled={privacyBusy || !social}
+                onChange={handleTogglePrivacy}
+                aria-label="Cambiar privacidad de la cuenta"
+              />
+            </Flex>
+          ) : (
             <Button
               ml="auto"
               mt={3}
@@ -362,46 +514,128 @@ function Profile({ userId }: ProfileProps) {
               rounded="full"
               fontSize="13px"
               fontWeight={500}
-              aria-pressed={following}
-              onClick={() => setFollowing((v) => !v)}
-              bg={following ? "transparent" : "var(--prof-accent)"}
-              color={following ? "var(--prof-fg)" : "white"}
+              isLoading={followBusy}
+              aria-pressed={social?.followStatus === "accepted"}
+              onClick={handleFollowAction}
+              leftIcon={
+                social?.followStatus === "pending" ? (
+                  <TbClock size={15} aria-hidden="true" />
+                ) : undefined
+              }
+              bg={
+                !social || social.followStatus === "none"
+                  ? "var(--prof-accent)"
+                  : "transparent"
+              }
+              color={
+                !social || social.followStatus === "none"
+                  ? "#ffffff"
+                  : "var(--prof-fg)"
+              }
               border="1px solid"
               borderColor={
-                following ? "var(--prof-line)" : "var(--prof-accent)"
+                !social || social.followStatus === "none"
+                  ? "var(--prof-accent)"
+                  : "var(--prof-line)"
               }
               _hover={{
-                bg: following ? "whiteAlpha.100" : "var(--prof-accent)",
-                opacity: following ? 1 : 0.9,
-              }}>
-              {following ? "Siguiendo" : "Seguir"}
+                bg:
+                  !social || social.followStatus === "none"
+                    ? "var(--prof-accent)"
+                    : "whiteAlpha.100",
+                opacity: !social || social.followStatus === "none" ? 0.9 : 1,
+              }}
+            >
+              {social?.followStatus === "accepted"
+                ? "Siguiendo"
+                : social?.followStatus === "pending"
+                  ? "Pendiente"
+                  : "Seguir"}
             </Button>
           )}
         </Flex>
 
-        <h1 className={styles.name}>{fullName}</h1>
-        {user?.email && <p className={styles.email}>{user.email}</p>}
+        <Flex align="center" gap={2.5} flexWrap="wrap">
+          <h1 className={styles.name}>{fullName}</h1>
+          {social?.isPrivate && (
+            <Tag
+              size="sm"
+              h="24px"
+              px="10px"
+              rounded="full"
+              bg="rgba(255, 90, 78, 0.12)"
+              color="var(--prof-accent)"
+              boxShadow="inset 0 0 0 1px rgba(255, 90, 78, 0.3)"
+              fontSize="12px"
+              fontWeight={500}
+              mt="14px"
+            >
+              <TagLeftIcon as={TbLock} boxSize="13px" />
+              <TagLabel>Privado</TagLabel>
+            </Tag>
+          )}
+          {!isOwnProfile && social?.followsMe && (
+            <Tag
+              size="sm"
+              h="24px"
+              px="10px"
+              rounded="full"
+              bg="transparent"
+              color="var(--prof-pill)"
+              boxShadow="inset 0 0 0 1px var(--prof-line)"
+              fontSize="12px"
+              fontWeight={500}
+              mt="14px"
+            >
+              <TagLeftIcon
+                as={TbUserCheck}
+                boxSize="13px"
+                color="var(--prof-muted)"
+              />
+              <TagLabel>Te sigue</TagLabel>
+            </Tag>
+          )}
+        </Flex>
+        {canViewContent && user?.email && (
+          <p className={styles.email}>{user.email}</p>
+        )}
 
         <Wrap spacing={6} my={4}>
           <Box>
             <span className={styles.statValue}>
-              {totalPosts || posts.length}
+              {canViewContent ? totalPosts || posts.length : "—"}
             </span>{" "}
             <span className={styles.statLabel}>fotos</span>
           </Box>
-          <Box>
+          <Box
+            as="button"
+            type="button"
+            disabled={!canViewContent}
+            onClick={() => openFollowModal("followers")}
+            cursor={canViewContent ? "pointer" : "default"}
+            _hover={canViewContent ? { opacity: 0.8 } : undefined}
+          >
             <span className={styles.statValue}>
-              {following ? "1,201" : "1.2k"}
+              {social?.followersCount ?? 0}
             </span>{" "}
             <span className={styles.statLabel}>seguidores</span>
           </Box>
-          <Box>
-            <span className={styles.statValue}>318</span>{" "}
+          <Box
+            as="button"
+            type="button"
+            disabled={!canViewContent}
+            onClick={() => openFollowModal("following")}
+            cursor={canViewContent ? "pointer" : "default"}
+            _hover={canViewContent ? { opacity: 0.8 } : undefined}
+          >
+            <span className={styles.statValue}>
+              {social?.followingCount ?? 0}
+            </span>{" "}
             <span className={styles.statLabel}>siguiendo</span>
           </Box>
         </Wrap>
 
-        {infoPills.length > 0 && (
+        {canViewContent && infoPills.length > 0 && (
           <Wrap spacing="6px" mb="18px">
             {infoPills.map(({ key, Icon, label }) => (
               <Tag
@@ -421,6 +655,47 @@ function Profile({ userId }: ProfileProps) {
           </Wrap>
         )}
 
+        {!canViewContent ? (
+          <Flex
+            direction="column"
+            align="center"
+            justify="center"
+            py={16}
+            px={6}
+            mt={4}
+            borderRadius="20px"
+            border="1px solid"
+            borderColor="var(--prof-line)"
+            textAlign="center"
+            gap={3}
+          >
+            <Flex
+              w="56px"
+              h="56px"
+              borderRadius="full"
+              align="center"
+              justify="center"
+              bg="rgba(255, 90, 78, 0.12)"
+              border="1px solid rgba(255, 90, 78, 0.3)"
+              color="var(--prof-accent)"
+            >
+              <TbLock size={24} aria-hidden="true" />
+            </Flex>
+            <Box fontSize="1.05rem" fontWeight={700} color="var(--prof-fg)">
+              Esta cuenta es privada
+            </Box>
+            <Box
+              fontSize="0.85rem"
+              color="var(--prof-muted)"
+              maxW="360px"
+              lineHeight={1.6}
+            >
+              {social?.followStatus === "pending"
+                ? "Solicitud enviada. Podrás ver sus fotos y conexiones cuando acepte tu solicitud."
+                : "Sigue a esta cuenta para ver sus fotos y conexiones."}
+            </Box>
+          </Flex>
+        ) : (
         <Tabs
           isLazy
           index={tabIndex}
@@ -517,6 +792,18 @@ function Profile({ userId }: ProfileProps) {
             ) : null}
           </TabPanels>
         </Tabs>
+        )}
+
+        <FollowListModal
+          isOpen={isFollowListOpen}
+          onClose={onFollowListClose}
+          targetId={isOwnProfile ? "me" : resolvedUserId || userId}
+          isOwnProfile={isOwnProfile}
+          initialTab={followModalTab}
+          followersCount={social?.followersCount ?? 0}
+          followingCount={social?.followingCount ?? 0}
+          onCountsChange={refreshSocial}
+        />
       </Box>
     </Box>
   );

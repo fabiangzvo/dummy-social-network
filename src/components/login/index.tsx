@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useContext, useEffect, useState } from "react";
+import { useRouter } from "next/router";
 import Image from "next/image";
 import { Poppins } from "next/font/google";
 import { useGoogleLogin, TokenResponse } from "@react-oauth/google";
@@ -53,6 +54,7 @@ const MOSAIC_TILES: MosaicTile[] = [
 ];
 
 function Login() {
+  const router = useRouter();
   const { refreshAuthContext, logout } = useContext(AuthContext);
   const { setUser } = useContext(UserInfoContext);
   const [mosaicPosts, setMosaicPosts] = useState<Post[]>([]);
@@ -80,8 +82,11 @@ function Login() {
       localStorage.setItem("login", "google");
 
       refreshAuthContext();
+      if (router.pathname !== "/") {
+        router.replace("/");
+      }
     },
-    [refreshAuthContext]
+    [refreshAuthContext, router]
   );
 
   const onError = useCallback(
@@ -137,6 +142,9 @@ function Login() {
       profile && setUser(profile as FacebookUser);
 
       refreshAuthContext();
+      if (router.pathname !== "/") {
+        router.replace("/");
+      }
     } catch (e) {
       toast({
         title: "sign in failed",
@@ -148,7 +156,7 @@ function Login() {
 
       logout();
     }
-  }, [facebookLogin, refreshAuthContext, init, setUser, toast, logout]);
+  }, [facebookLogin, refreshAuthContext, init, setUser, toast, logout, router]);
 
   return (
     <main className={`${styles.page} ${poppins.className}`}>
