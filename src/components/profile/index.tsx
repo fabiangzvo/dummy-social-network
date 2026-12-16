@@ -8,7 +8,6 @@ import {
   Button,
   Flex,
   IconButton,
-  Switch,
   Tab,
   TabList,
   TabPanel,
@@ -26,12 +25,12 @@ import {
   TbCake,
   TbCalendar,
   TbClock,
+  TbEdit,
   TbLock,
   TbMapPin,
   TbPhone,
   TbUser,
   TbUserCheck,
-  TbWorld,
 } from "react-icons/tb";
 
 import { getUserById } from "@api/user";
@@ -44,7 +43,6 @@ import {
   getMySaved,
   getUserSocial,
   unfollowUser,
-  updateMe,
   UserSocialSummary,
 } from "@api/social";
 import { UserFull } from "@/types/User";
@@ -54,6 +52,7 @@ import useDataFetch from "@hooks/useDataFetch";
 import ListOfPosts from "@components/listOfPosts";
 import Loader from "@components/loader";
 import FollowListModal from "@components/followListModal";
+import EditProfileModal from "@components/editProfileModal";
 
 import styles from "./style.module.css";
 
@@ -83,7 +82,6 @@ function Profile({ userId }: ProfileProps) {
   const [loadingLiked, setLoadingLiked] = useState(false);
   const [social, setSocial] = useState<UserSocialSummary | null>(null);
   const [followBusy, setFollowBusy] = useState(false);
-  const [privacyBusy, setPrivacyBusy] = useState(false);
   const [followModalTab, setFollowModalTab] = useState<
     "followers" | "following"
   >("followers");
@@ -91,6 +89,11 @@ function Profile({ userId }: ProfileProps) {
     isOpen: isFollowListOpen,
     onOpen: onFollowListOpen,
     onClose: onFollowListClose,
+  } = useDisclosure();
+  const {
+    isOpen: isEditOpen,
+    onOpen: onEditOpen,
+    onClose: onEditClose,
   } = useDisclosure();
   const [tabIndex, setTabIndex] = useState(0);
 
@@ -346,33 +349,18 @@ function Profile({ userId }: ProfileProps) {
     }
   }, [resolvedUserId, userId, followBusy, social?.followStatus, toast]);
 
-  const handleTogglePrivacy = useCallback(async () => {
-    if (privacyBusy || !social) return;
-    const nextPrivate = !social.isPrivate;
-    setPrivacyBusy(true);
-    try {
-      await updateMe({ isPrivate: nextPrivate });
-      await refreshSocial();
-      toast({
-        title: nextPrivate
-          ? "Tu cuenta ahora es privada"
-          : "Tu cuenta ahora es pública",
-        description: nextPrivate
-          ? "Los nuevos seguidores deberán enviarte una solicitud."
-          : "Las solicitudes pendientes fueron aceptadas automáticamente.",
-        status: "success",
-        duration: 3500,
-      });
-    } catch {
-      toast({
-        title: "No se pudo cambiar la privacidad",
-        status: "error",
-        duration: 3000,
-      });
-    } finally {
-      setPrivacyBusy(false);
-    }
-  }, [privacyBusy, social, refreshSocial, toast]);
+  const handleProfileSaved = useCallback(
+    (updatedUser: UserFull | null, nextIsPrivate: boolean) => {
+      if (updatedUser) {
+        setUser(updatedUser);
+      }
+      setSocial((prev) =>
+        prev ? { ...prev, isPrivate: nextIsPrivate } : prev,
+      );
+      refreshSocial();
+    },
+    [refreshSocial],
+  );
 
   const openFollowModal = useCallback(
     (tab: "followers" | "following") => {
@@ -474,37 +462,28 @@ function Profile({ userId }: ProfileProps) {
           />
 
           {isOwnProfile ? (
-            <Flex
+            <Button
+              type="button"
               ml="auto"
               mt={3}
-              align="center"
-              gap={2.5}
-              px={3.5}
               h="36px"
-              borderRadius="full"
-              border="1px solid"
+              px={4}
+              borderRadius="10px"
+              variant="outline"
               borderColor="var(--prof-line)"
+              bg="transparent"
+              color="var(--prof-fg)"
+              fontSize="13px"
+              fontWeight={500}
+              leftIcon={<TbEdit size={15} aria-hidden="true" />}
+              onClick={onEditOpen}
+              _hover={{
+                bg: "whiteAlpha.100",
+                borderColor: "var(--prof-muted)",
+              }}
             >
-              <Box
-                as={social?.isPrivate ? TbLock : TbWorld}
-                boxSize="15px"
-                color={
-                  social?.isPrivate ? "var(--prof-accent)" : "var(--prof-muted)"
-                }
-                aria-hidden="true"
-              />
-              <Box as="span" fontSize="12.5px" fontWeight={500}>
-                {social?.isPrivate ? "Cuenta privada" : "Cuenta pública"}
-              </Box>
-              <Switch
-                size="sm"
-                colorScheme="red"
-                isChecked={Boolean(social?.isPrivate)}
-                isDisabled={privacyBusy || !social}
-                onChange={handleTogglePrivacy}
-                aria-label="Cambiar privacidad de la cuenta"
-              />
-            </Flex>
+              Editar perfil
+            </Button>
           ) : (
             <Button
               ml="auto"
@@ -804,6 +783,17 @@ function Profile({ userId }: ProfileProps) {
           followingCount={social?.followingCount ?? 0}
           onCountsChange={refreshSocial}
         />
+
+        {isOwnProfile && (
+          <EditProfileModal
+            isOpen={isEditOpen}
+            onClose={onEditClose}
+            user={user}
+            dummyUserId={resolvedUserId}
+            initialIsPrivate={Boolean(social?.isPrivate)}
+            onSaved={handleProfileSaved}
+          />
+        )}
       </Box>
     </Box>
   );

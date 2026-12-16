@@ -45,6 +45,8 @@ export type ShareChannel = "link" | "facebook" | "whatsapp" | "x" | "email" | "o
 export const getMe = () => socialApi.get("/me").then((r) => r.data);
 export const updateMe = (data: {
   bio?: string;
+  firstName?: string;
+  lastName?: string;
   displayName?: string;
   isPrivate?: boolean;
 }) => socialApi.patch("/me", data).then((r) => r.data);

@@ -16,13 +16,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   if (req.method === "GET") return res.status(200).json(user);
 
-  const { bio, displayName, isPrivate } = req.body ?? {};
+  const { bio, displayName, firstName, lastName, isPrivate } = req.body ?? {};
   const switchingToPublic = user.isPrivate && isPrivate === false;
 
   const [updated] = await db
     .update(users)
     .set({
       ...(typeof bio === "string" ? { bio: bio.slice(0, 500) } : {}),
+      ...(typeof firstName === "string" && firstName.trim()
+        ? { firstName: firstName.trim().slice(0, 50) }
+        : {}),
+      ...(typeof lastName === "string" && lastName.trim()
+        ? { lastName: lastName.trim().slice(0, 50) }
+        : {}),
       ...(typeof displayName === "string" && displayName.trim()
         ? { displayName: displayName.trim().slice(0, 100) }
         : {}),
