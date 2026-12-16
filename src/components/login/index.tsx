@@ -24,6 +24,7 @@ import { getPostsByTag } from "@api/post";
 import Heading from "@components/heading";
 import Text from "@components/text";
 import SwitchTheme from "@components/switchTheme";
+import LumaLogo from "@components/lumaLogo";
 
 import styles from "./style.module.css";
 
@@ -191,14 +192,7 @@ function Login() {
         <div className={styles.panel}>
           <header className={styles.topBar}>
             <div className={styles.brand}>
-              <span className={styles.brandDot} aria-hidden="true" />
-              <Text
-                as="span"
-                className={styles.brandName}
-                style={{ fontFamily: "inherit", color: "inherit" }}
-              >
-                dummy
-              </Text>
+              <LumaLogo size={28} showWordmark />
             </div>
 
             <SwitchTheme />

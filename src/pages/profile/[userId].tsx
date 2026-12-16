@@ -18,9 +18,9 @@ export default function ProfilePage() {
   return (
     <>
       <Head>
-        <title>Perfil · Dummy app</title>
+        <title>Perfil · Luma</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="icon" href="/favicon.ico" />
+        <link rel="icon" type="image/svg+xml" href="/luma-logo.svg" />
       </Head>
       {!isAuthenticated ? (
         <Login />

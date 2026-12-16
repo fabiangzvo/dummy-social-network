@@ -151,7 +151,7 @@ function Home() {
   return (
     <main className={`${styles.main} ${poppins.className}`}>
       <header className={styles.topBar}>
-        <h1 className={styles.title}>Explorar</h1>
+        <h1 className={styles.title}>Para ti</h1>
 
         <Flex ms="auto" align="center" gap="6px">
           {tag ? (

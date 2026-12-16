@@ -12,7 +12,7 @@ function Footer() {
     <footer className={isMd ? styles.mdContainer : styles.container}>
       <div className={styles.leftContent} style={{ order: isMd ? 2 : 1 }}>
         <Text fontSize={isLg ? "lg" : "xl"} fontWeight={900}>
-          Dummy app
+          Luma
         </Text>
         <Text fontSize={isLg ? "sm" : "lg"}>All rights reserved © 2024</Text>
       </div>
