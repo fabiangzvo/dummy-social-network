@@ -1,7 +1,15 @@
-import { forwardRef, ForwardedRef, useMemo } from "react";
+import {
+  forwardRef,
+  ForwardedRef,
+  useCallback,
+  useMemo,
+  useState,
+} from "react";
+import moment from "moment";
 
 import { Post } from "@/types/Post";
 import PostCard from "@components/postCard";
+import Comments from "@components/comments";
 import Loader from "@components/loader";
 import NoResultsFound from "@components/noResultsFound";
 import { useMediaQuery } from "@hooks/useMediaQuery";
@@ -20,7 +28,7 @@ interface ListOfPostsProps {
 
 const ListOfPosts = forwardRef(function (
   props: ListOfPostsProps,
-  ref: ForwardedRef<HTMLDivElement>
+  ref: ForwardedRef<HTMLDivElement>,
 ) {
   const {
     items,
@@ -31,6 +39,8 @@ const ListOfPosts = forwardRef(function (
     onLikeChange,
     onSaveChange,
   } = props;
+
+  const [activePostId, setActivePostId] = useState<string | null>(null);
 
   const isSm = useMediaQuery("(max-width: 640px)");
   const isLg = useMediaQuery("(max-width: 1024px)");
@@ -47,6 +57,34 @@ const ListOfPosts = forwardRef(function (
     return cols;
   }, [items, columnCount]);
 
+  const activeIndex = useMemo(
+    () =>
+      activePostId ? items.findIndex((p) => p.id === activePostId) : -1,
+    [activePostId, items],
+  );
+
+  const activePost = activeIndex >= 0 ? items[activeIndex] : null;
+
+  const handleOpenPost = useCallback((postId: string) => {
+    setActivePostId(postId);
+  }, []);
+
+  const handleClosePost = useCallback(() => {
+    setActivePostId(null);
+  }, []);
+
+  const handlePrev = useCallback(() => {
+    if (activeIndex > 0) {
+      setActivePostId(items[activeIndex - 1].id);
+    }
+  }, [activeIndex, items]);
+
+  const handleNext = useCallback(() => {
+    if (activeIndex >= 0 && activeIndex < items.length - 1) {
+      setActivePostId(items[activeIndex + 1].id);
+    }
+  }, [activeIndex, items]);
+
   return (
     <section className={styles.wrapper} aria-label="Publicaciones">
       {isEmpty ? (
@@ -58,7 +96,9 @@ const ListOfPosts = forwardRef(function (
       ) : (
         <div
           className={styles.masonry}
-          style={{ gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))` }}
+          style={{
+            gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
+          }}
         >
           {columns.map((col, colIndex) => (
             <div key={colIndex} className={styles.column}>
@@ -66,6 +106,7 @@ const ListOfPosts = forwardRef(function (
                 <PostCard
                   key={post.id}
                   {...post}
+                  onOpenPost={handleOpenPost}
                   onLikeChange={onLikeChange}
                   onSaveChange={onSaveChange}
                 />
@@ -77,6 +118,35 @@ const ListOfPosts = forwardRef(function (
       <div ref={ref} className={styles.loader}>
         {loading && <Loader />}
       </div>
+
+      {activePost && (
+        <Comments
+          isOpen
+          onClose={handleClosePost}
+          postId={activePost.id}
+          image={activePost.image}
+          description={activePost.text}
+          name={`${activePost.owner?.firstName || ""} ${activePost.owner?.lastName || ""}`.trim()}
+          photo={activePost.owner?.picture || ""}
+          publishedAt={`Published: ${moment(activePost.publishDate).format("DD MMMM YYYY ")}`}
+          tags={activePost.tags}
+          likes={activePost.likes}
+          initialLiked={Boolean(activePost.likedByMe)}
+          initialSaved={Boolean(activePost.savedByMe)}
+          ownerId={activePost.owner?.id || ""}
+          hasPrev={activeIndex > 0}
+          hasNext={activeIndex < items.length - 1}
+          onPrev={handlePrev}
+          onNext={handleNext}
+          onLikeChange={(nextLikes, nextLiked) =>
+            onLikeChange?.(activePost.id, nextLikes, nextLiked)
+          }
+          onSaveChange={(nextSaved) =>
+            onSaveChange?.(activePost.id, nextSaved)
+          }
+          onPostDeleted={handleClosePost}
+        />
+      )}
     </section>
   );
 });

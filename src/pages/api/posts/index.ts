@@ -1,5 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 
+import { db } from "../../../../db";
+import { postMetadata } from "../../../../db/schema";
 import { methodNotAllowed, requireUser } from "@/server/auth";
 
 // POST /api/posts -> creates a new post in dummy-api using the authenticated user's dummyUserId
@@ -60,6 +62,36 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const data = await response.json();
     if (!response.ok) {
       return res.status(response.status).json(data);
+    }
+
+    const exif =
+      req.body?.exif && typeof req.body.exif === "object"
+        ? req.body.exif
+        : null;
+    const palette = Array.isArray(req.body?.palette)
+      ? req.body.palette
+          .filter((c: unknown): c is string => typeof c === "string")
+          .slice(0, 6)
+      : [];
+
+    if (data?.id && (exif || palette.length > 0)) {
+      await db
+        .insert(postMetadata)
+        .values({
+          postId: String(data.id),
+          exifJson: exif ? JSON.stringify(exif) : null,
+          paletteJson: palette.length > 0 ? JSON.stringify(palette) : null,
+        })
+        .onConflictDoUpdate({
+          target: postMetadata.postId,
+          set: {
+            ...(exif ? { exifJson: JSON.stringify(exif) } : {}),
+            ...(palette.length > 0
+              ? { paletteJson: JSON.stringify(palette) }
+              : {}),
+          },
+        })
+        .catch(() => {});
     }
 
     return res.status(201).json(data);

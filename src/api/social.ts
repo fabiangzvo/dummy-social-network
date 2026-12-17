@@ -42,14 +42,23 @@ export interface PostStats {
 
 export type ShareChannel = "link" | "facebook" | "whatsapp" | "x" | "email" | "other";
 
+export interface NotificationPreferences {
+  notifyLikes: boolean;
+  notifyComments: boolean;
+  notifyFollows: boolean;
+  notifyFollowRequests: boolean;
+}
+
 export const getMe = () => socialApi.get("/me").then((r) => r.data);
-export const updateMe = (data: {
-  bio?: string;
-  firstName?: string;
-  lastName?: string;
-  displayName?: string;
-  isPrivate?: boolean;
-}) => socialApi.patch("/me", data).then((r) => r.data);
+export const updateMe = (
+  data: {
+    bio?: string;
+    firstName?: string;
+    lastName?: string;
+    displayName?: string;
+    isPrivate?: boolean;
+  } & Partial<NotificationPreferences>,
+) => socialApi.patch("/me", data).then((r) => r.data);
 
 export const getPostStats = (postId: string) =>
   socialApi.get<PostStats>(`/posts/${postId}`).then((r) => r.data);
@@ -86,7 +95,12 @@ export const addComment = (postId: string, message: string) =>
   socialApi.post(`/posts/${postId}/comments`, { message }).then((r) => r.data);
 export const editComment = (commentId: string, message: string) =>
   socialApi.patch(`/comments/${commentId}`, { message }).then((r) => r.data);
-export const deleteComment = (commentId: string) => socialApi.delete(`/comments/${commentId}`);
+export const deleteComment = (commentId: string, postId?: string) =>
+  socialApi
+    .delete(`/comments/${encodeURIComponent(commentId)}`, {
+      params: postId ? { postId } : undefined,
+    })
+    .then((r) => r.data);
 
 export const getMyLikes = (page = 0) => socialApi.get("/me/likes", { params: { page } }).then((r) => r.data);
 export const getMySaved = (page = 0) => socialApi.get("/me/saved", { params: { page } }).then((r) => r.data);
@@ -96,7 +110,50 @@ export const createPost = (data: {
   text: string;
   image: string;
   tags?: string[];
+  exif?: PostExifData | null;
+  palette?: string[];
 }) => socialApi.post<Post>("/posts", data).then((r) => r.data);
+
+export const updatePost = (
+  postId: string,
+  data: { text: string; tags?: string[] },
+) =>
+  socialApi
+    .put<Post>(`/posts/${encodeURIComponent(postId)}`, data)
+    .then((r) => r.data);
+
+export const deletePost = (postId: string) =>
+  socialApi
+    .delete<{ deleted: boolean; image?: string }>(
+      `/posts/${encodeURIComponent(postId)}`,
+    )
+    .then((r) => r.data);
+
+export interface PostExifData {
+  camera?: string;
+  lens?: string;
+  focalLength?: string;
+  aperture?: string;
+  shutter?: string;
+  iso?: string;
+  width?: number;
+  height?: number;
+}
+
+export const getPostMetadata = (postId: string) =>
+  socialApi
+    .get<{ exif: PostExifData | null; palette: string[] }>(
+      `/posts/${encodeURIComponent(postId)}/meta`,
+    )
+    .then((r) => r.data);
+
+export const savePostMetadata = (
+  postId: string,
+  data: { exif?: PostExifData | null; palette?: string[] },
+) =>
+  socialApi
+    .post<{ ok: boolean }>(`/posts/${encodeURIComponent(postId)}/meta`, data)
+    .then((r) => r.data);
 
 export type FollowStatus = "none" | "pending" | "accepted";
 
@@ -135,7 +192,15 @@ export interface FollowRequestItem {
 
 export interface NotificationItem {
   id: string;
-  type: "new_follower" | "follow_request" | "follow_accepted";
+  type:
+    | "new_follower"
+    | "follow_request"
+    | "follow_accepted"
+    | "post_like"
+    | "post_comment";
+  postId?: string | null;
+  postImage?: string | null;
+  commentText?: string | null;
   readAt: string | null;
   createdAt: string;
   actor: {
@@ -201,6 +266,7 @@ export const getNotifications = () =>
       data: NotificationItem[];
       requests: FollowRequestItem[];
       unreadCount: number;
+      preferences: NotificationPreferences;
     }>("/notifications")
     .then((r) => r.data);
 

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useRouter } from "next/router";
 import { Poppins } from "next/font/google";
 import {
@@ -14,11 +15,23 @@ import {
   Flex,
   IconButton,
   Spinner,
+  Switch,
   useColorMode,
 } from "@chakra-ui/react";
-import { TbBell, TbChecks, TbX } from "react-icons/tb";
+import {
+  TbArrowLeft,
+  TbBell,
+  TbBellOff,
+  TbChecks,
+  TbHeart,
+  TbMessageCircle,
+  TbSettings,
+  TbUserCheck,
+  TbUserPlus,
+  TbX,
+} from "react-icons/tb";
 
-import { NotificationItem } from "@api/social";
+import { NotificationItem, NotificationPreferences } from "@api/social";
 import { useNotificationsStore } from "@store/notificationsStore";
 
 const poppins = Poppins({
@@ -42,14 +55,20 @@ function formatRelativeEs(dateInput: string): string {
   return `hace ${months} mes${months > 1 ? "es" : ""}`;
 }
 
-function getNotificationMessage(type: NotificationItem["type"]): string {
-  switch (type) {
+function getNotificationMessage(item: NotificationItem): string {
+  switch (item.type) {
     case "new_follower":
       return "comenzó a seguirte.";
     case "follow_accepted":
       return "aceptó tu solicitud de seguimiento.";
     case "follow_request":
       return "solicitó seguirte.";
+    case "post_like":
+      return "le dio Me gusta a tu foto.";
+    case "post_comment":
+      return item.commentText
+        ? `comentó en tu foto: “${item.commentText}”`
+        : "comentó en tu foto.";
     default:
       return "interactuó contigo.";
   }
@@ -64,26 +83,97 @@ function NotificationsDrawer({ isOpen, onClose }: NotificationsDrawerProps) {
   const router = useRouter();
   const { colorMode } = useColorMode();
   const isDark = colorMode === "dark";
+  const [showSettings, setShowSettings] = useState(false);
 
   const items = useNotificationsStore((s) => s.items);
   const requests = useNotificationsStore((s) => s.requests);
   const unreadCount = useNotificationsStore((s) => s.unreadCount);
+  const preferences = useNotificationsStore((s) => s.preferences);
+  const savingPreferences = useNotificationsStore((s) => s.savingPreferences);
   const loading = useNotificationsStore((s) => s.loading);
   const processingActors = useNotificationsStore((s) => s.processingActors);
   const markAllRead = useNotificationsStore((s) => s.markAllRead);
   const markOneRead = useNotificationsStore((s) => s.markOneRead);
+  const updatePreferences = useNotificationsStore((s) => s.updatePreferences);
   const handleRequest = useNotificationsStore((s) => s.handleRequest);
 
   const surfaceBg = isDark ? "#141417" : "#ffffff";
+  const cardBg = isDark ? "#1a1a1f" : "#f8f7f4";
   const borderCol = isDark ? "#2a2a2e" : "#e5e3dc";
   const fgCol = isDark ? "#f2f0ea" : "#141416";
   const mutedCol = isDark ? "#8e8c86" : "#6c757d";
   const hoverBg = isDark ? "whiteAlpha.100" : "blackAlpha.50";
 
-  const goToProfile = (profileId: string) => {
+  const handleCloseDrawer = () => {
+    setShowSettings(false);
     onClose();
+  };
+
+  const goToProfile = (profileId: string) => {
+    handleCloseDrawer();
     router.push(`/profile/${profileId}`);
   };
+
+  const handleItemClick = (item: NotificationItem) => {
+    if (!item.readAt) markOneRead(item.id);
+    if (
+      (item.type === "post_like" || item.type === "post_comment") &&
+      item.postId
+    ) {
+      handleCloseDrawer();
+      router.push(`/post/${item.postId}`);
+      return;
+    }
+    goToProfile(item.actor.profileId);
+  };
+
+  const allMuted =
+    !preferences.notifyLikes &&
+    !preferences.notifyComments &&
+    !preferences.notifyFollows &&
+    !preferences.notifyFollowRequests;
+
+  const handleToggleAll = () => {
+    const nextVal = allMuted;
+    updatePreferences({
+      notifyLikes: nextVal,
+      notifyComments: nextVal,
+      notifyFollows: nextVal,
+      notifyFollowRequests: nextVal,
+    });
+  };
+
+  const preferenceRows: Array<{
+    key: keyof NotificationPreferences;
+    title: string;
+    description: string;
+    Icon: typeof TbHeart;
+  }> = [
+    {
+      key: "notifyLikes",
+      title: "Me gusta",
+      description: "Cuando alguien le da Me gusta a tus fotos.",
+      Icon: TbHeart,
+    },
+    {
+      key: "notifyComments",
+      title: "Comentarios",
+      description: "Cuando alguien comenta en tus publicaciones.",
+      Icon: TbMessageCircle,
+    },
+    {
+      key: "notifyFollows",
+      title: "Nuevos seguidores",
+      description: "Cuando alguien te sigue o acepta tu solicitud.",
+      Icon: TbUserCheck,
+    },
+    {
+      key: "notifyFollowRequests",
+      title: "Solicitudes de seguimiento",
+      description: "Cuando alguien solicita seguir tu cuenta privada.",
+      Icon: TbUserPlus,
+    },
+  ];
 
   const isEmpty = !loading && requests.length === 0 && items.length === 0;
 
@@ -91,7 +181,7 @@ function NotificationsDrawer({ isOpen, onClose }: NotificationsDrawerProps) {
     <Drawer
       isOpen={isOpen}
       placement="left"
-      onClose={onClose}
+      onClose={handleCloseDrawer}
       size="sm"
       trapFocus={false}
     >
@@ -117,7 +207,7 @@ function NotificationsDrawer({ isOpen, onClose }: NotificationsDrawerProps) {
         color={fgCol}
         borderRight="1px solid"
         borderColor={borderCol}
-        maxW={{ base: "100vw", sm: "380px" }}
+        maxW={{ base: "100vw", sm: "390px" }}
         containerProps={{
           sx: {
             left: "56px",
@@ -140,26 +230,45 @@ function NotificationsDrawer({ isOpen, onClose }: NotificationsDrawerProps) {
           borderColor={borderCol}
         >
           <Flex align="center" justify="space-between" gap={2}>
-            <Flex align="center" gap={2}>
-              <Box as="span" fontSize="1.125rem" fontWeight={700}>
-                Notificaciones
-              </Box>
-              {(unreadCount > 0 || requests.length > 0) && (
-                <Badge
-                  bg="#FF5A4E"
-                  color="#ffffff"
-                  borderRadius="full"
-                  px={2}
-                  py={0.5}
-                  fontSize="0.7rem"
-                >
-                  {unreadCount || requests.length}
-                </Badge>
-              )}
-            </Flex>
+            {showSettings ? (
+              <Flex align="center" gap={2}>
+                <IconButton
+                  type="button"
+                  aria-label="Volver a notificaciones"
+                  icon={<TbArrowLeft size={18} aria-hidden="true" />}
+                  size="sm"
+                  variant="ghost"
+                  isRound
+                  color={mutedCol}
+                  onClick={() => setShowSettings(false)}
+                  _hover={{ color: fgCol, bg: hoverBg }}
+                />
+                <Box as="span" fontSize="1.05rem" fontWeight={700}>
+                  Configurar notificaciones
+                </Box>
+              </Flex>
+            ) : (
+              <Flex align="center" gap={2}>
+                <Box as="span" fontSize="1.125rem" fontWeight={700}>
+                  Notificaciones
+                </Box>
+                {(unreadCount > 0 || requests.length > 0) && (
+                  <Badge
+                    bg="#FF5A4E"
+                    color="#ffffff"
+                    borderRadius="full"
+                    px={2}
+                    py={0.5}
+                    fontSize="0.7rem"
+                  >
+                    {unreadCount || requests.length}
+                  </Badge>
+                )}
+              </Flex>
+            )}
 
             <Flex align="center" gap={1}>
-              {unreadCount > 0 && (
+              {!showSettings && unreadCount > 0 && (
                 <Button
                   type="button"
                   size="xs"
@@ -170,8 +279,22 @@ function NotificationsDrawer({ isOpen, onClose }: NotificationsDrawerProps) {
                   onClick={markAllRead}
                   _hover={{ color: fgCol, bg: hoverBg }}
                 >
-                  Marcar leídas
+                  Leídas
                 </Button>
+              )}
+              {!showSettings && (
+                <IconButton
+                  type="button"
+                  aria-label="Configurar notificaciones"
+                  title="Configurar notificaciones"
+                  icon={<TbSettings size={18} aria-hidden="true" />}
+                  size="sm"
+                  variant="ghost"
+                  isRound
+                  color={mutedCol}
+                  onClick={() => setShowSettings(true)}
+                  _hover={{ color: fgCol, bg: hoverBg }}
+                />
               )}
               <IconButton
                 type="button"
@@ -181,7 +304,7 @@ function NotificationsDrawer({ isOpen, onClose }: NotificationsDrawerProps) {
                 variant="ghost"
                 isRound
                 color={mutedCol}
-                onClick={onClose}
+                onClick={handleCloseDrawer}
                 _hover={{ color: fgCol, bg: hoverBg }}
               />
             </Flex>
@@ -189,7 +312,105 @@ function NotificationsDrawer({ isOpen, onClose }: NotificationsDrawerProps) {
         </DrawerHeader>
 
         <DrawerBody px={0} py={2}>
-          {loading && requests.length === 0 && items.length === 0 ? (
+          {showSettings ? (
+            <Flex direction="column" px={4} py={3} gap={3.5}>
+              <Box fontSize="0.8rem" color={mutedCol} px={1}>
+                Elige qué notificaciones quieres recibir en Luma. Los cambios se
+                guardan al instante.
+              </Box>
+
+              <Flex
+                align="center"
+                justify="space-between"
+                gap={3}
+                p={3.5}
+                borderRadius="14px"
+                border="1px solid"
+                borderColor={allMuted ? "rgba(255, 90, 78, 0.45)" : borderCol}
+                bg={allMuted ? "rgba(255, 90, 78, 0.08)" : cardBg}
+              >
+                <Flex align="center" gap={3}>
+                  <Box
+                    as={TbBellOff}
+                    boxSize="18px"
+                    color={allMuted ? "#FF5A4E" : mutedCol}
+                    flexShrink={0}
+                  />
+                  <Box>
+                    <Box fontSize="0.85rem" fontWeight={600} color={fgCol}>
+                      Silenciar todas
+                    </Box>
+                    <Box fontSize="0.75rem" color={mutedCol}>
+                      Desactiva todas las notificaciones a la vez.
+                    </Box>
+                  </Box>
+                </Flex>
+
+                <Switch
+                  size="md"
+                  isChecked={allMuted}
+                  isDisabled={savingPreferences}
+                  onChange={handleToggleAll}
+                  aria-label="Silenciar todas las notificaciones"
+                  sx={{
+                    "span.chakra-switch__track[data-checked]": {
+                      bg: "#FF5A4E",
+                    },
+                  }}
+                />
+              </Flex>
+
+              <Divider borderColor={borderCol} />
+
+              <Flex direction="column" gap={2.5}>
+                {preferenceRows.map(({ key, title, description, Icon }) => (
+                  <Flex
+                    key={key}
+                    align="center"
+                    justify="space-between"
+                    gap={3}
+                    p={3.5}
+                    borderRadius="14px"
+                    border="1px solid"
+                    borderColor={borderCol}
+                    bg={cardBg}
+                  >
+                    <Flex align="center" gap={3} minW={0}>
+                      <Box
+                        as={Icon}
+                        boxSize="18px"
+                        color={preferences[key] ? "#FF5A4E" : mutedCol}
+                        flexShrink={0}
+                      />
+                      <Box minW={0}>
+                        <Box fontSize="0.85rem" fontWeight={600} color={fgCol}>
+                          {title}
+                        </Box>
+                        <Box fontSize="0.75rem" color={mutedCol}>
+                          {description}
+                        </Box>
+                      </Box>
+                    </Flex>
+
+                    <Switch
+                      size="md"
+                      isChecked={preferences[key]}
+                      isDisabled={savingPreferences}
+                      onChange={(e) =>
+                        updatePreferences({ [key]: e.target.checked })
+                      }
+                      aria-label={title}
+                      sx={{
+                        "span.chakra-switch__track[data-checked]": {
+                          bg: "#FF5A4E",
+                        },
+                      }}
+                    />
+                  </Flex>
+                ))}
+              </Flex>
+            </Flex>
+          ) : loading && requests.length === 0 && items.length === 0 ? (
             <Flex py={16} justify="center" align="center">
               <Spinner color="#FF5A4E" />
             </Flex>
@@ -215,11 +436,14 @@ function NotificationsDrawer({ isOpen, onClose }: NotificationsDrawerProps) {
                 <TbBell size={24} aria-hidden="true" />
               </Flex>
               <Box fontWeight={600} fontSize="0.95rem">
-                Sin notificaciones por ahora
+                {allMuted
+                  ? "Notificaciones silenciadas"
+                  : "Sin notificaciones por ahora"}
               </Box>
               <Box fontSize="0.8125rem" color={mutedCol} maxW="260px">
-                Aquí verás cuando alguien te siga, te envíe solicitud o acepte
-                la tuya.
+                {allMuted
+                  ? "Tienes todas las notificaciones desactivadas. Puedes reactivarlas desde el ícono de ajustes."
+                  : "Aquí verás cuando interactúen con tus fotos o con tu perfil."}
               </Box>
             </Flex>
           ) : (
@@ -369,10 +593,7 @@ function NotificationsDrawer({ isOpen, onClose }: NotificationsDrawerProps) {
                           }
                           transition="background-color 0.15s ease"
                           _hover={{ bg: hoverBg }}
-                          onClick={() => {
-                            if (isUnread) markOneRead(item.id);
-                            goToProfile(item.actor.profileId);
-                          }}
+                          onClick={() => handleItemClick(item)}
                         >
                           <Avatar
                             size="sm"
@@ -384,12 +605,28 @@ function NotificationsDrawer({ isOpen, onClose }: NotificationsDrawerProps) {
                               {item.actor.displayName}
                             </Box>{" "}
                             <Box as="span" color={fgCol}>
-                              {getNotificationMessage(item.type)}
+                              {getNotificationMessage(item)}
                             </Box>
                             <Box fontSize="0.75rem" color={mutedCol} mt={0.5}>
                               {formatRelativeEs(item.createdAt)}
                             </Box>
                           </Box>
+
+                          {item.postImage && (
+                            <Box
+                              as="img"
+                              src={item.postImage}
+                              alt="Miniatura de publicación"
+                              w="40px"
+                              h="40px"
+                              borderRadius="8px"
+                              objectFit="cover"
+                              flexShrink={0}
+                              border="1px solid"
+                              borderColor={borderCol}
+                            />
+                          )}
+
                           {isUnread && (
                             <Box
                               w="8px"

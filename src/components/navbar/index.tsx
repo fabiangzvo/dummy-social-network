@@ -46,18 +46,9 @@ function Navbar() {
   const badgeCount = unreadCount || requestsCount;
 
   useEffect(() => {
-    const refresh = () => {
-      useNotificationsStore.getState().fetchNotifications(true);
-    };
-    refresh();
-
-    const interval = window.setInterval(refresh, 30000);
-    window.addEventListener("focus", refresh);
-    return () => {
-      window.clearInterval(interval);
-      window.removeEventListener("focus", refresh);
-    };
-  }, []);
+    if (!router.isReady) return;
+    useNotificationsStore.getState().fetchForPath(router.asPath);
+  }, [router.isReady, router.asPath]);
 
   const handleToggleNotifications = useCallback(() => {
     if (isNotifOpen) {

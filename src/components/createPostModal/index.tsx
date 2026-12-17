@@ -13,9 +13,12 @@ import { Poppins } from "next/font/google";
 import { Avatar, useToast } from "@chakra-ui/react";
 import {
   TbCalendar,
+  TbCamera,
   TbHeart,
   TbPhotoUp,
+  TbRotateClockwise2,
   TbSend,
+  TbSparkles,
   TbX,
 } from "react-icons/tb";
 import _get from "lodash.get";
@@ -23,7 +26,13 @@ import _get from "lodash.get";
 import Modal from "@components/modal";
 import { UserInfoContext } from "@context/googleUserInfo";
 import { uploadPostImage } from "@shared/firebase";
-import { createPost } from "@api/social";
+import {
+  AspectPreset,
+  extractDominantPalette,
+  extractExifFromFile,
+  processImageForUpload,
+} from "@shared/imageTools";
+import { createPost, PostExifData } from "@api/social";
 
 import styles from "./style.module.css";
 
@@ -34,7 +43,20 @@ const poppins = Poppins({
 
 const SUGGESTED_TAGS = ["dog", "cat", "animal", "nature", "puppy", "husky"];
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-const MAX_SIZE_BYTES = 5 * 1024 * 1024;
+const MAX_SIZE_BYTES = 12 * 1024 * 1024;
+const ASPECT_OPTIONS: Array<{ value: AspectPreset; label: string }> = [
+  { value: "original", label: "Original" },
+  { value: "1:1", label: "1:1" },
+  { value: "4:5", label: "4:5" },
+  { value: "16:9", label: "16:9" },
+];
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${Math.round(kb)} KB`;
+  return `${(kb / 1024).toFixed(1)} MB`;
+}
 
 interface CreatePostModalProps {
   isOpen: boolean;
@@ -46,7 +68,17 @@ function CreatePostModal({ isOpen, onClose }: CreatePostModalProps) {
   const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [file, setFile] = useState<File | null>(null);
+  const [rawFile, setRawFile] = useState<File | null>(null);
+  const [processedFile, setProcessedFile] = useState<File | null>(null);
+  const [processedDims, setProcessedDims] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
+  const [rawExif, setRawExif] = useState<PostExifData | null>(null);
+  const [aspect, setAspect] = useState<AspectPreset>("original");
+  const [rotation, setRotation] = useState(0);
+  const [processingImage, setProcessingImage] = useState(false);
+
   const [previewUrl, setPreviewUrl] = useState("");
   const [urlInput, setUrlInput] = useState("");
   const [isDragging, setIsDragging] = useState(false);
@@ -63,15 +95,58 @@ function CreatePostModal({ isOpen, onClose }: CreatePostModalProps) {
   }, [user]);
 
   useEffect(() => {
-    if (!file) return;
-    const objectUrl = URL.createObjectURL(file);
-    setPreviewUrl(objectUrl);
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [file]);
+    if (!rawFile) return;
+    let cancelled = false;
+    setProcessingImage(true);
+
+    processImageForUpload(rawFile, { aspect, rotation })
+      .then(({ file: webpFile, width, height }) => {
+        if (cancelled) return;
+        setProcessedFile(webpFile);
+        setProcessedDims({ width, height });
+        const nextUrl = URL.createObjectURL(webpFile);
+        setPreviewUrl((prev) => {
+          if (prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+          return nextUrl;
+        });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setProcessedFile(rawFile);
+        const fallbackUrl = URL.createObjectURL(rawFile);
+        setPreviewUrl((prev) => {
+          if (prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+          return fallbackUrl;
+        });
+      })
+      .finally(() => {
+        if (!cancelled) setProcessingImage(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [rawFile, aspect, rotation]);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
 
   const resetForm = useCallback(() => {
-    setFile(null);
-    setPreviewUrl("");
+    setRawFile(null);
+    setProcessedFile(null);
+    setProcessedDims(null);
+    setRawExif(null);
+    setAspect("original");
+    setRotation(0);
+    setPreviewUrl((prev) => {
+      if (prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+      return "";
+    });
     setUrlInput("");
     setIsDragging(false);
     setTitle("");
@@ -86,7 +161,7 @@ function CreatePostModal({ isOpen, onClose }: CreatePostModalProps) {
   }, [onClose, resetForm, submitting]);
 
   const handleFileSelected = useCallback(
-    (selected: File | undefined) => {
+    async (selected: File | undefined) => {
       if (!selected) return;
       if (!ALLOWED_TYPES.has(selected.type)) {
         toast({
@@ -101,17 +176,21 @@ function CreatePostModal({ isOpen, onClose }: CreatePostModalProps) {
       if (selected.size > MAX_SIZE_BYTES) {
         toast({
           title: "Imagen muy pesada",
-          description: "El tamaño máximo permitido es 5 MB.",
+          description: "El tamaño máximo permitido es 12 MB.",
           status: "warning",
           duration: 3500,
           isClosable: true,
         });
         return;
       }
-      setFile(selected);
+      setAspect("original");
+      setRotation(0);
       setUrlInput("");
+      setRawFile(selected);
+      const exif = await extractExifFromFile(selected);
+      setRawExif(exif);
     },
-    [toast]
+    [toast],
   );
 
   const handleDrop = useCallback(
@@ -120,7 +199,7 @@ function CreatePostModal({ isOpen, onClose }: CreatePostModalProps) {
       setIsDragging(false);
       handleFileSelected(e.dataTransfer.files?.[0]);
     },
-    [handleFileSelected]
+    [handleFileSelected],
   );
 
   const handleUseUrl = useCallback(() => {
@@ -131,8 +210,14 @@ function CreatePostModal({ isOpen, onClose }: CreatePostModalProps) {
       if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
         throw new Error("invalid protocol");
       }
-      setFile(null);
-      setPreviewUrl(trimmed);
+      setRawFile(null);
+      setProcessedFile(null);
+      setProcessedDims(null);
+      setRawExif(null);
+      setPreviewUrl((prev) => {
+        if (prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+        return trimmed;
+      });
     } catch {
       toast({
         title: "URL inválida",
@@ -160,7 +245,9 @@ function CreatePostModal({ isOpen, onClose }: CreatePostModalProps) {
       e.preventDefault();
       const trimmedTitle = title.trim();
 
-      if (!file && !previewUrl) {
+      const uploadTarget = processedFile || rawFile;
+
+      if (!uploadTarget && !previewUrl) {
         toast({
           title: "Falta la imagen",
           description: "Sube una foto o pega una URL primero.",
@@ -182,19 +269,40 @@ function CreatePostModal({ isOpen, onClose }: CreatePostModalProps) {
         return;
       }
 
-      if (submitting) return;
+      if (submitting || processingImage) return;
       setSubmitting(true);
 
       try {
-        const imageUrl = file ? await uploadPostImage(file) : previewUrl;
+        const [imageUrl, palette] = await Promise.all([
+          uploadTarget
+            ? uploadPostImage(uploadTarget)
+            : Promise.resolve(previewUrl),
+          extractDominantPalette(previewUrl, 5),
+        ]);
+
+        const exifPayload: PostExifData | null =
+          rawExif || processedDims
+            ? {
+                ...(rawExif || {}),
+                ...(processedDims
+                  ? {
+                      width: processedDims.width,
+                      height: processedDims.height,
+                    }
+                  : {}),
+              }
+            : null;
+
         const created = await createPost({
           text: trimmedTitle,
           image: imageUrl,
           tags,
+          exif: exifPayload,
+          palette,
         });
 
         window.dispatchEvent(
-          new CustomEvent("post:created", { detail: created })
+          new CustomEvent("post:created", { detail: created }),
         );
 
         toast({
@@ -209,7 +317,8 @@ function CreatePostModal({ isOpen, onClose }: CreatePostModalProps) {
       } catch {
         toast({
           title: "No se pudo publicar",
-          description: "Verifica tu conexión o configuración e intenta de nuevo.",
+          description:
+            "Verifica tu conexión o configuración e intenta de nuevo.",
           status: "error",
           duration: 4500,
           isClosable: true,
@@ -218,8 +327,26 @@ function CreatePostModal({ isOpen, onClose }: CreatePostModalProps) {
         setSubmitting(false);
       }
     },
-    [file, onClose, previewUrl, resetForm, submitting, tags, title, toast]
+    [
+      onClose,
+      previewUrl,
+      processedDims,
+      processedFile,
+      processingImage,
+      rawExif,
+      rawFile,
+      resetForm,
+      submitting,
+      tags,
+      title,
+      toast,
+    ],
   );
+
+  const savedPercent =
+    rawFile && processedFile && rawFile.size > processedFile.size
+      ? Math.round((1 - processedFile.size / rawFile.size) * 100)
+      : 0;
 
   return (
     <Modal
@@ -256,23 +383,84 @@ function CreatePostModal({ isOpen, onClose }: CreatePostModalProps) {
             />
 
             {previewUrl ? (
-              <div className={styles.previewWrap}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={previewUrl}
-                  alt="Vista previa de la publicación"
-                  className={styles.previewImg}
-                />
-                <button
-                  type="button"
-                  className={styles.changeBtn}
-                  onClick={() => {
-                    setFile(null);
-                    setPreviewUrl("");
-                  }}
-                >
-                  Cambiar foto
-                </button>
+              <div className={styles.editorStage}>
+                <div className={styles.previewBadgesRow}>
+                  {processedFile && (
+                    <span className={styles.webpBadge}>
+                      <TbSparkles size={12} aria-hidden="true" />
+                      <span>
+                        WebP · {formatBytes(processedFile.size)}
+                        {savedPercent > 0 ? ` (-${savedPercent}%)` : ""}
+                      </span>
+                    </span>
+                  )}
+                  {rawExif?.camera && (
+                    <span className={styles.webpBadge}>
+                      <TbCamera size={12} aria-hidden="true" />
+                      <span>{rawExif.camera}</span>
+                    </span>
+                  )}
+                </div>
+
+                <div className={styles.previewWrap}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={previewUrl}
+                    alt="Vista previa de la publicación"
+                    className={styles.previewImg}
+                    style={{ opacity: processingImage ? 0.65 : 1 }}
+                  />
+                </div>
+
+                <div className={styles.editorToolbar}>
+                  {rawFile && (
+                    <>
+                      <div className={styles.aspectGroup}>
+                        {ASPECT_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            className={
+                              aspect === opt.value
+                                ? `${styles.aspectBtn} ${styles.aspectBtnActive}`
+                                : styles.aspectBtn
+                            }
+                            onClick={() => setAspect(opt.value)}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <button
+                        type="button"
+                        className={styles.toolIconBtn}
+                        title="Rotar 90°"
+                        aria-label="Rotar 90 grados"
+                        onClick={() => setRotation((r) => (r + 90) % 360)}
+                      >
+                        <TbRotateClockwise2 size={15} aria-hidden="true" />
+                      </button>
+                    </>
+                  )}
+
+                  <button
+                    type="button"
+                    className={styles.changeBtnInline}
+                    onClick={() => {
+                      setRawFile(null);
+                      setProcessedFile(null);
+                      setProcessedDims(null);
+                      setRawExif(null);
+                      setPreviewUrl((prev) => {
+                        if (prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+                        return "";
+                      });
+                    }}
+                  >
+                    Cambiar foto
+                  </button>
+                </div>
               </div>
             ) : (
               <>
@@ -290,7 +478,9 @@ function CreatePostModal({ isOpen, onClose }: CreatePostModalProps) {
                     selecciónala desde tu equipo
                   </button>
                 </p>
-                <p className={styles.dropHint}>JPG, PNG o WebP · máximo 5 MB</p>
+                <p className={styles.dropHint}>
+                  JPG, PNG o WebP · optimización automática a WebP
+                </p>
 
                 <div className={styles.orRow}>
                   <span className={styles.orLine} />
@@ -329,7 +519,9 @@ function CreatePostModal({ isOpen, onClose }: CreatePostModalProps) {
           <div className={styles.header}>
             <Avatar size="sm" name={user?.name || "Usuario"} src={picture} />
             <div className={styles.headerMeta}>
-              <div className={styles.authorName}>{user?.name || "Usuario"}</div>
+              <div className={styles.authorName}>
+                {user?.name || "Usuario"}
+              </div>
               <div className={styles.authorSub}>Nueva publicación</div>
             </div>
             <button
@@ -416,7 +608,7 @@ function CreatePostModal({ isOpen, onClose }: CreatePostModalProps) {
             <button
               type="submit"
               className={styles.publishBtn}
-              disabled={submitting}
+              disabled={submitting || processingImage}
             >
               <TbSend size={16} aria-hidden="true" />
               <span>{submitting ? "Publicando..." : "Publicar"}</span>

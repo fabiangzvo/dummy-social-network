@@ -4,15 +4,20 @@ import { count, desc, eq } from "drizzle-orm";
 import { db } from "../../../../../db";
 import { comments, users } from "../../../../../db/schema";
 import { methodNotAllowed, parsePagination, requireUser } from "@/server/auth";
+import {
+  createNotificationIfEnabled,
+  fetchDummyApiPost,
+  resolveTargetUser,
+} from "@/server/social";
 
 async function createDummyApiComment(
   postId: string,
   ownerId: string,
   message: string,
-): Promise<void> {
+): Promise<string | null> {
   const host = process.env.NEXT_PUBLIC_DUMMY_API_HOST;
   const appId = process.env.NEXT_PUBLIC_DUMMY_APP_ID;
-  if (!host || !appId || !ownerId) return;
+  if (!host || !appId || !ownerId) return null;
 
   try {
     const res = await fetch(`${host.replace(/\/$/, "")}/comment/create`, {
@@ -35,9 +40,14 @@ async function createDummyApiComment(
         res.status,
         await res.text(),
       );
+      return null;
     }
+
+    const created = (await res.json()) as { id?: string };
+    return created?.id || null;
   } catch (err) {
     console.error("dummy-api /comment/create failed:", err);
+    return null;
   }
 }
 
@@ -90,22 +100,39 @@ export default async function handler(
     if (message.length > 2000)
       return res.status(400).json({ error: "message is too long" });
 
-    if (user.dummyUserId) {
-      await createDummyApiComment(postId, user.dummyUserId, message);
-    }
+    const [dummyCommentId, post] = await Promise.all([
+      user.dummyUserId
+        ? createDummyApiComment(postId, user.dummyUserId, message)
+        : Promise.resolve(null),
+      fetchDummyApiPost(postId),
+    ]);
 
     const [comment] = await db
       .insert(comments)
       .values({ userId: user.id, postId, message })
       .returning();
 
+    if (post?.owner?.id) {
+      const ownerUser = await resolveTargetUser(post.owner.id, false);
+      if (ownerUser) {
+        await createNotificationIfEnabled({
+          recipient: ownerUser,
+          actorId: user.id,
+          type: "post_comment",
+          postId,
+          postImage: post.image || null,
+          commentText: message.slice(0, 120),
+        });
+      }
+    }
+
     return res.status(201).json({
-      id: comment.id,
+      id: dummyCommentId || comment.id,
       message: comment.message,
       post: comment.postId,
       publishDate: comment.createdAt,
       owner: {
-        id: user.id,
+        id: user.dummyUserId || user.id,
         title: "",
         firstName: user.firstName || user.displayName || "Usuario",
         lastName: user.lastName || "",

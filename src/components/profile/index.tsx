@@ -114,8 +114,37 @@ function Profile({ userId }: ProfileProps) {
     const onSocialUpdated = () => {
       refreshSocial();
     };
+    const onPostUpdated = (e: Event) => {
+      const updated = (e as CustomEvent<Post>).detail;
+      if (!updated?.id) return;
+      const patch = (list: Post[]) =>
+        list.map((p) =>
+          p.id === updated.id
+            ? { ...p, text: updated.text, tags: updated.tags }
+            : p,
+        );
+      setPosts(patch);
+      setSavedPosts(patch);
+      setLikedPosts(patch);
+    };
+    const onPostDeleted = (e: Event) => {
+      const { postId } = (e as CustomEvent<{ postId: string }>).detail || {};
+      if (!postId) return;
+      const remove = (list: Post[]) => list.filter((p) => p.id !== postId);
+      setPosts(remove);
+      setSavedPosts(remove);
+      setLikedPosts(remove);
+      setTotalPosts((prev) => Math.max(0, prev - 1));
+    };
+
     window.addEventListener("social:updated", onSocialUpdated);
-    return () => window.removeEventListener("social:updated", onSocialUpdated);
+    window.addEventListener("post:updated", onPostUpdated);
+    window.addEventListener("post:deleted", onPostDeleted);
+    return () => {
+      window.removeEventListener("social:updated", onSocialUpdated);
+      window.removeEventListener("post:updated", onPostUpdated);
+      window.removeEventListener("post:deleted", onPostDeleted);
+    };
   }, [refreshSocial]);
 
   useEffect(() => {

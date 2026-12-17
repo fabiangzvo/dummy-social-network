@@ -1,5 +1,11 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
-import { getDownloadURL, getStorage, ref, uploadBytes } from "firebase/storage";
+import {
+  deleteObject,
+  getDownloadURL,
+  getStorage,
+  ref,
+  uploadBytes,
+} from "firebase/storage";
 
 const STORAGE_BUCKET = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
 
@@ -30,4 +36,20 @@ export async function uploadPostImage(file: File): Promise<string> {
   });
 
   return getDownloadURL(snapshot.ref);
+}
+
+export async function deletePostImageByUrl(imageUrl?: string): Promise<void> {
+  if (!imageUrl) return;
+  const isFirebaseUrl =
+    imageUrl.includes("firebasestorage.googleapis.com") ||
+    imageUrl.includes("firebasestorage.app");
+  if (!isFirebaseUrl) return;
+
+  try {
+    const storage = getFirebaseStorage();
+    const fileRef = ref(storage, imageUrl);
+    await deleteObject(fileRef);
+  } catch {
+    // Ignore if object was already deleted or inaccessible
+  }
 }

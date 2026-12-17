@@ -150,34 +150,134 @@
   cursor: pointer;
 }
 
-.previewWrap {
-  position: relative;
+.editorStage {
   inline-size: 100%;
   block-size: 100%;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.previewBadgesRow {
+  inline-size: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.webpBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding-inline: 9px;
+  border-radius: 9999px;
+  background-color: rgb(255 90 78 / 0.14);
+  border: 1px solid rgb(255 90 78 / 0.3);
+  color: var(--cp-accent);
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.previewWrap {
+  position: relative;
+  inline-size: 100%;
+  flex: 1;
+  display: flex;
   align-items: center;
   justify-content: center;
+  min-block-size: 0;
 }
 
 .previewImg {
   max-inline-size: 100%;
-  max-block-size: 440px;
+  max-block-size: 380px;
   border-radius: 8px;
   object-fit: contain;
+  transition: opacity 0.15s ease;
 }
 
-.changeBtn {
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
+.editorToolbar {
+  inline-size: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.aspectGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9999px;
+  border: 1px solid var(--cp-line);
+  background-color: var(--cp-bg);
+}
+
+.aspectBtn {
+  height: 26px;
+  padding-inline: 10px;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  color: var(--cp-muted);
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.aspectBtn:hover {
+  color: var(--cp-fg);
+}
+
+.aspectBtnActive {
+  background-color: var(--cp-accent);
+  color: #ffffff;
+}
+
+.aspectBtnActive:hover {
+  color: #ffffff;
+}
+
+.toolIconBtn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  border: 1px solid var(--cp-line);
+  background-color: var(--cp-bg);
+  color: var(--cp-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.toolIconBtn:hover {
+  border-color: var(--cp-muted);
+}
+
+.changeBtnInline {
   height: 32px;
   padding-inline: 12px;
   border-radius: 9999px;
   border: 1px solid var(--cp-line);
-  background-color: rgb(15 15 17 / 0.8);
-  color: #ffffff;
+  background-color: var(--cp-bg);
+  color: var(--cp-fg);
   font-size: 0.75rem;
   cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.changeBtnInline:hover {
+  border-color: var(--cp-muted);
 }
 
 .sidebar {

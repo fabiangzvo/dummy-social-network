@@ -1,4 +1,5 @@
-.modalContent {
+.modalContent,
+.pageView {
   --gx-bg: #0F0F11;
   --gx-stage: #08080A;
   --gx-panel: #18181B;
@@ -6,7 +7,9 @@
   --gx-fg: #F2F0EA;
   --gx-muted: #8E8C86;
   --gx-accent: #FF5A4E;
+}
 
+.modalContent {
   background-color: var(--gx-bg) !important;
   color: var(--gx-fg) !important;
   border-radius: 16px !important;
@@ -14,7 +17,15 @@
   max-width: min(94vw, 960px) !important;
 }
 
-:global(html[data-theme="light"]) .modalContent {
+.pageView {
+  inline-size: 100%;
+  min-block-size: 100dvh;
+  background-color: var(--gx-bg);
+  color: var(--gx-fg);
+}
+
+:global(html[data-theme="light"]) .modalContent,
+:global(html[data-theme="light"]) .pageView {
   --gx-bg: #FFFFFE;
   --gx-stage: #F4F3EF;
   --gx-panel: #FFFFFF;
@@ -34,6 +45,37 @@
   height: min(82dvh, 600px);
   background-color: var(--gx-bg);
   color: var(--gx-fg);
+}
+
+.gxPage {
+  grid-template-columns: minmax(0, 1fr) 360px;
+  height: 100dvh;
+}
+
+.pageStageBar {
+  display: flex;
+  align-items: center;
+  padding: 14px 16px;
+}
+
+.backBtn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 1px solid var(--gx-line);
+  background-color: var(--gx-panel);
+  color: var(--gx-fg);
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.backBtn:hover {
+  border-color: var(--gx-muted);
 }
 
 .stage {
@@ -56,6 +98,61 @@
   padding: 0;
 }
 
+.stageNavBtn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background-color: rgb(15 15 17 / 0.72);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 5;
+  backdrop-filter: blur(6px);
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.stageNavBtn:hover {
+  background-color: rgb(15 15 17 / 0.92);
+  transform: translateY(-50%) scale(1.06);
+}
+
+.stageNavPrev {
+  left: 12px;
+}
+
+.stageNavNext {
+  right: 12px;
+}
+
+.zoomTrigger {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background-color: rgb(15 15 17 / 0.72);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 5;
+  backdrop-filter: blur(6px);
+  transition: background-color 0.15s ease;
+}
+
+.zoomTrigger:hover {
+  background-color: rgb(15 15 17 / 0.92);
+}
+
 .image {
   width: 100%;
   height: 100%;
@@ -74,7 +171,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 14px 40px 14px 14px;
+  padding: 14px;
 }
 
 .authorTrigger {
@@ -136,38 +233,74 @@
   border-bottom: 1px solid var(--gx-line);
 }
 
-.likeBtn {
+.likeBtn,
+.likeStatic {
   height: 32px;
-  padding: 0 12px;
+  padding: 0 10px;
   font-size: 13px;
   border-radius: 9999px;
-  border: 1px solid var(--gx-line);
+  border: none;
   background: transparent;
   color: var(--gx-fg);
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.likeBtn {
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.likeStatic {
+  color: var(--gx-muted);
+}
+
+.likeBtn:hover,
+.shareBtn:hover,
+.saveBtn:hover {
+  background-color: rgb(255 255 255 / 0.06);
+}
+
+:global(html[data-theme="light"]) .likeBtn:hover,
+:global(html[data-theme="light"]) .shareBtn:hover,
+:global(html[data-theme="light"]) .saveBtn:hover {
+  background-color: rgb(0 0 0 / 0.05);
 }
 
 .likeBtnActive {
   color: var(--gx-accent);
-  border-color: var(--gx-accent);
 }
 
-.saveBtn {
+.shareBtn {
   height: 32px;
-  width: 40px;
+  width: 32px;
   padding: 0;
-  margin-left: auto;
   border-radius: 9999px;
-  border: 1px solid var(--gx-line);
+  border: none;
   background: transparent;
   color: var(--gx-fg);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.saveBtn {
+  height: 32px;
+  width: 32px;
+  padding: 0;
+  margin-left: auto;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  color: var(--gx-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .commentsLabel {
@@ -199,6 +332,27 @@
 
 .commentBody {
   min-width: 0;
+  flex: 1;
+}
+
+.deleteCommentBtn {
+  background: transparent;
+  border: none;
+  padding: 4px;
+  border-radius: 6px;
+  color: var(--gx-muted);
+  cursor: pointer;
+  opacity: 0;
+  align-self: flex-start;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.commentRow:hover .deleteCommentBtn {
+  opacity: 1;
+}
+
+.deleteCommentBtn:hover {
+  color: var(--gx-accent);
 }
 
 .commentAuthor {
@@ -268,6 +422,31 @@
   margin-top: 4px;
 }
 
+.composerGuest {
+  padding: 12px 14px;
+  border-top: 1px solid var(--gx-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--gx-muted);
+}
+
+.guestLoginBtn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  border: none;
+  background-color: var(--gx-accent);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
 @media (max-width: 768px) {
   .gx {
     grid-template-columns: minmax(0, 1fr);
@@ -275,8 +454,74 @@
     height: 88dvh;
   }
 
+  .gxPage {
+    grid-template-rows: minmax(280px, 50dvh) minmax(0, 1fr);
+    height: auto;
+    min-height: calc(100dvh - 52px);
+  }
+
   .sidebar {
     border-left: none;
     border-top: 1px solid var(--gx-line);
   }
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background-color: rgb(6 6 8 / 0.95);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  user-select: none;
+}
+
+.lightboxToolbar {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 2010;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 9999px;
+  background-color: rgb(20 20 24 / 0.85);
+  border: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.lightboxToolBtn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  color: #f2f0ea;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.lightboxToolBtn:hover {
+  background-color: rgb(255 255 255 / 0.12);
+}
+
+.lightboxZoomLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: #f2f0ea;
+  min-width: 44px;
+  text-align: center;
+}
+
+.lightboxImage {
+  max-width: 92vw;
+  max-height: 90dvh;
+  object-fit: contain;
+  transition: transform 0.08s ease-out;
 }

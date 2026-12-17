@@ -1,7 +1,8 @@
 import { and, count, desc, eq, inArray } from "drizzle-orm";
 
 import { db } from "../../db";
-import { follows, User, users } from "../../db/schema";
+import { follows, notifications, User, users } from "../../db/schema";
+import { Post } from "@/types/Post";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -19,6 +20,80 @@ export interface SocialUserPreview {
   isPrivate: boolean;
   myFollowStatus: FollowStatus;
   isMe: boolean;
+}
+
+export type NotificationType =
+  | "new_follower"
+  | "follow_request"
+  | "follow_accepted"
+  | "post_like"
+  | "post_comment";
+
+export function isNotificationEnabledForUser(
+  recipient: Pick<
+    User,
+    | "notifyLikes"
+    | "notifyComments"
+    | "notifyFollows"
+    | "notifyFollowRequests"
+  >,
+  type: NotificationType,
+): boolean {
+  switch (type) {
+    case "post_like":
+      return recipient.notifyLikes;
+    case "post_comment":
+      return recipient.notifyComments;
+    case "new_follower":
+    case "follow_accepted":
+      return recipient.notifyFollows;
+    case "follow_request":
+      return recipient.notifyFollowRequests;
+    default:
+      return true;
+  }
+}
+
+export async function createNotificationIfEnabled(params: {
+  recipient: User;
+  actorId: string;
+  type: NotificationType;
+  postId?: string | null;
+  postImage?: string | null;
+  commentText?: string | null;
+}): Promise<void> {
+  const { recipient, actorId, type, postId, postImage, commentText } = params;
+  if (recipient.id === actorId) return;
+  if (!isNotificationEnabledForUser(recipient, type)) return;
+
+  await db.insert(notifications).values({
+    recipientId: recipient.id,
+    actorId,
+    type,
+    postId: postId ?? null,
+    postImage: postImage ?? null,
+    commentText: commentText ?? null,
+  });
+}
+
+export async function fetchDummyApiPost(postId: string): Promise<Post | null> {
+  const host = process.env.NEXT_PUBLIC_DUMMY_API_HOST;
+  const appId = process.env.NEXT_PUBLIC_DUMMY_APP_ID;
+  if (!host || !appId || !postId) return null;
+
+  try {
+    const res = await fetch(
+      `${host.replace(/\/$/, "")}/post/${encodeURIComponent(postId)}`,
+      {
+        headers: { "app-id": appId },
+      },
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as Post;
+    return data?.id ? data : null;
+  } catch {
+    return null;
+  }
 }
 
 export function toUserDisplayName(u: {

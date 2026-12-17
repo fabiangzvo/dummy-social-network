@@ -4,7 +4,10 @@ import { and, eq } from "drizzle-orm";
 import { db } from "../../../../../db";
 import { follows, notifications } from "../../../../../db/schema";
 import { methodNotAllowed, requireUser } from "@/server/auth";
-import { resolveTargetUser } from "@/server/social";
+import {
+  createNotificationIfEnabled,
+  resolveTargetUser,
+} from "@/server/social";
 
 // POST /api/follows/requests/[followerId]  body: { action: "accept" | "reject" }
 export default async function handler(
@@ -67,8 +70,8 @@ export default async function handler(
             eq(notifications.type, "follow_request"),
           ),
         ),
-      db.insert(notifications).values({
-        recipientId: follower.id,
+      createNotificationIfEnabled({
+        recipient: follower,
         actorId: me.id,
         type: "follow_accepted",
       }),

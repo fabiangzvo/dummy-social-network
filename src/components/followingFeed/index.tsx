@@ -43,8 +43,31 @@ function FollowingFeed() {
         );
       }
     };
+    const onPostUpdated = (e: Event) => {
+      const updated = (e as CustomEvent<Post>).detail;
+      if (!updated?.id) return;
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === updated.id
+            ? { ...p, text: updated.text, tags: updated.tags }
+            : p,
+        ),
+      );
+    };
+    const onPostDeleted = (e: Event) => {
+      const { postId } = (e as CustomEvent<{ postId: string }>).detail || {};
+      if (!postId) return;
+      setPosts((prev) => prev.filter((p) => p.id !== postId));
+    };
+
     window.addEventListener("post:created", onPostCreated);
-    return () => window.removeEventListener("post:created", onPostCreated);
+    window.addEventListener("post:updated", onPostUpdated);
+    window.addEventListener("post:deleted", onPostDeleted);
+    return () => {
+      window.removeEventListener("post:created", onPostCreated);
+      window.removeEventListener("post:updated", onPostUpdated);
+      window.removeEventListener("post:deleted", onPostDeleted);
+    };
   }, []);
 
   const handleLikeChange = useCallback(

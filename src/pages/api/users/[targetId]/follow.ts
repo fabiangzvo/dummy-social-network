@@ -4,7 +4,11 @@ import { and, eq } from "drizzle-orm";
 import { db } from "../../../../../db";
 import { follows, notifications } from "../../../../../db/schema";
 import { methodNotAllowed, requireUser } from "@/server/auth";
-import { getSocialSummary, resolveTargetUser } from "@/server/social";
+import {
+  createNotificationIfEnabled,
+  getSocialSummary,
+  resolveTargetUser,
+} from "@/server/social";
 
 // POST   /api/users/[targetId]/follow -> follow (or request to follow if private)
 // DELETE /api/users/[targetId]/follow -> unfollow (or cancel pending request)
@@ -56,8 +60,8 @@ export default async function handler(
         status: nextStatus,
       });
 
-      await db.insert(notifications).values({
-        recipientId: target.id,
+      await createNotificationIfEnabled({
+        recipient: target,
         actorId: me.id,
         type: target.isPrivate ? "follow_request" : "new_follower",
       });

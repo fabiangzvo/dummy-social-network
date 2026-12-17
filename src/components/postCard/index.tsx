@@ -15,6 +15,7 @@ interface PostCardProps extends Post {
   className?: string;
   likedByMe?: boolean;
   savedByMe?: boolean;
+  onOpenPost?: (postId: string) => void;
   onLikeChange?: (postId: string, likes: number, likedByMe: boolean) => void;
   onSaveChange?: (postId: string, savedByMe: boolean) => void;
 }
@@ -31,6 +32,7 @@ function PostCard(props: PostCardProps) {
     className,
     likedByMe = false,
     savedByMe = false,
+    onOpenPost,
     onLikeChange,
     onSaveChange,
   } = props;
@@ -52,6 +54,14 @@ function PostCard(props: PostCardProps) {
   const router = useRouter();
   const { isOpen, onToggle, onClose } = useDisclosure();
 
+  const handleCardClick = useCallback(() => {
+    if (onOpenPost) {
+      onOpenPost(id);
+    } else {
+      onToggle();
+    }
+  }, [id, onOpenPost, onToggle]);
+
   const fullName = useMemo(
     () => `${owner.firstName} ${owner.lastName}`,
     [owner.firstName, owner.lastName]
@@ -69,7 +79,7 @@ function PostCard(props: PostCardProps) {
     <>
       <article
         className={cs(styles.tile, className)}
-        onClick={onToggle}
+        onClick={handleCardClick}
       >
         <Image
           className={styles.image}

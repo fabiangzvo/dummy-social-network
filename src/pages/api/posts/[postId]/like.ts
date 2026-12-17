@@ -2,18 +2,20 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { and, eq } from "drizzle-orm";
 
 import { db } from "../../../../../db";
-import { postLikes } from "../../../../../db/schema";
+import { notifications, postLikes } from "../../../../../db/schema";
 import { methodNotAllowed, requireUser } from "@/server/auth";
+import { createNotificationIfEnabled, resolveTargetUser } from "@/server/social";
+import { Post } from "@/types/Post";
 
 async function updateDummyApiPostLikes(
   postId: string,
   delta: number
-): Promise<number | undefined> {
-  if (delta === 0) return undefined;
+): Promise<{ likes?: number; post?: Post }> {
+  if (delta === 0) return {};
 
   const host = process.env.NEXT_PUBLIC_DUMMY_API_HOST;
   const appId = process.env.NEXT_PUBLIC_DUMMY_APP_ID;
-  if (!host || !appId) return undefined;
+  if (!host || !appId) return {};
 
   const baseUrl = host.replace(/\/$/, "");
   const headers = {
@@ -24,9 +26,9 @@ async function updateDummyApiPostLikes(
 
   try {
     const getRes = await fetch(`${baseUrl}/post/${postId}`, { headers });
-    if (!getRes.ok) return undefined;
+    if (!getRes.ok) return {};
 
-    const current = await getRes.json();
+    const current = (await getRes.json()) as Post;
     const nextLikes = Math.max(0, Number(current?.likes || 0) + delta);
 
     const putRes = await fetch(`${baseUrl}/post/${postId}`, {
@@ -37,14 +39,17 @@ async function updateDummyApiPostLikes(
 
     if (!putRes.ok) {
       console.error("dummy-api PUT /post/:id error:", putRes.status, await putRes.text());
-      return undefined;
+      return { post: current };
     }
 
-    const updated = await putRes.json();
-    return typeof updated?.likes === "number" ? updated.likes : nextLikes;
+    const updated = (await putRes.json()) as Post;
+    return {
+      likes: typeof updated?.likes === "number" ? updated.likes : nextLikes,
+      post: updated?.id ? updated : current,
+    };
   } catch (err) {
     console.error("dummy-api PUT /post/:id failed:", err);
-    return undefined;
+    return {};
   }
 }
 
@@ -66,10 +71,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       .onConflictDoNothing()
       .returning({ postId: postLikes.postId });
 
-    const likes = await updateDummyApiPostLikes(
+    const { likes, post } = await updateDummyApiPostLikes(
       postId,
       inserted.length > 0 ? 1 : 0
     );
+
+    if (inserted.length > 0 && post?.owner?.id) {
+      const ownerUser = await resolveTargetUser(post.owner.id, false);
+      if (ownerUser) {
+        await createNotificationIfEnabled({
+          recipient: ownerUser,
+          actorId: user.id,
+          type: "post_like",
+          postId,
+          postImage: post.image || null,
+        });
+      }
+    }
 
     return res.status(200).json({
       postId,
@@ -83,7 +101,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .where(and(eq(postLikes.userId, user.id), eq(postLikes.postId, postId)))
     .returning({ postId: postLikes.postId });
 
-  const likes = await updateDummyApiPostLikes(
+  if (deleted.length > 0) {
+    await db
+      .delete(notifications)
+      .where(
+        and(
+          eq(notifications.actorId, user.id),
+          eq(notifications.postId, postId),
+          eq(notifications.type, "post_like"),
+        ),
+      );
+  }
+
+  const { likes } = await updateDummyApiPostLikes(
     postId,
     deleted.length > 0 ? -1 : 0
   );

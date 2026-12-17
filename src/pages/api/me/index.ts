@@ -16,7 +16,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   if (req.method === "GET") return res.status(200).json(user);
 
-  const { bio, displayName, firstName, lastName, isPrivate } = req.body ?? {};
+  const {
+    bio,
+    displayName,
+    firstName,
+    lastName,
+    isPrivate,
+    notifyLikes,
+    notifyComments,
+    notifyFollows,
+    notifyFollowRequests,
+  } = req.body ?? {};
   const switchingToPublic = user.isPrivate && isPrivate === false;
 
   const [updated] = await db
@@ -33,6 +43,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         ? { displayName: displayName.trim().slice(0, 100) }
         : {}),
       ...(typeof isPrivate === "boolean" ? { isPrivate } : {}),
+      ...(typeof notifyLikes === "boolean" ? { notifyLikes } : {}),
+      ...(typeof notifyComments === "boolean" ? { notifyComments } : {}),
+      ...(typeof notifyFollows === "boolean" ? { notifyFollows } : {}),
+      ...(typeof notifyFollowRequests === "boolean"
+        ? { notifyFollowRequests }
+        : {}),
       updatedAt: new Date(),
     })
     .where(eq(users.id, user.id))

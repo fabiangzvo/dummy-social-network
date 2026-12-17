@@ -28,6 +28,12 @@ export const users = pgTable(
     picture: text(),
     bio: text(),
     isPrivate: boolean("is_private").notNull().default(false),
+    notifyLikes: boolean("notify_likes").notNull().default(true),
+    notifyComments: boolean("notify_comments").notNull().default(true),
+    notifyFollows: boolean("notify_follows").notNull().default(true),
+    notifyFollowRequests: boolean("notify_follow_requests")
+      .notNull()
+      .default(true),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -156,7 +162,8 @@ export const follows = pgTable(
 );
 
 /**
- * In-app social notifications ("new_follower", "follow_request", "follow_accepted").
+ * In-app social notifications:
+ * "new_follower" | "follow_request" | "follow_accepted" | "post_like" | "post_comment"
  */
 export const notifications = pgTable(
   "notifications",
@@ -168,7 +175,10 @@ export const notifications = pgTable(
     actorId: uuid("actor_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    type: text().notNull(), // "new_follower" | "follow_request" | "follow_accepted"
+    type: text().notNull(),
+    postId: text("post_id"),
+    postImage: text("post_image"),
+    commentText: text("comment_text"),
     readAt: timestamp("read_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -180,6 +190,18 @@ export const notifications = pgTable(
   ]
 );
 
+/**
+ * Photographic metadata (EXIF & dominant color palette) associated with a post.
+ */
+export const postMetadata = pgTable("post_metadata", {
+  postId: text("post_id").primaryKey(),
+  exifJson: text("exif_json"), // JSON: { camera?, lens?, aperture?, shutter?, iso?, focalLength?, width?, height? }
+  paletteJson: text("palette_json"), // JSON: string[] of hex colors
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type CommentRow = typeof comments.$inferSelect;
@@ -188,3 +210,4 @@ export type SavedPost = typeof savedPosts.$inferSelect;
 export type PostShare = typeof postShares.$inferSelect;
 export type FollowRow = typeof follows.$inferSelect;
 export type NotificationRow = typeof notifications.$inferSelect;
+export type PostMetadataRow = typeof postMetadata.$inferSelect;
